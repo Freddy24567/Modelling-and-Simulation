@@ -1,0 +1,7 @@
+*.out
+.DS_Store
+tools/nb_spec.wls
+*.aux
+*.log
+*.fls
+*.fdb_latexmk

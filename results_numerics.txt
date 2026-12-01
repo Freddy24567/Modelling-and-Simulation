@@ -1,0 +1,15 @@
+STEP reference (adaptive, PrecisionGoal 10): period 24.98 s, amplitude 4.254 persons m^-2; default NDSolve: {24.98, 4.254}
+STEP timescales: T = 4.98 s; one lag stage = 2.5 s = 0.5 T
+STEP dt = 1. T (4.98 s): RK4 {period s, amplitude} = {steady state at 2.37, 0.}; Euler = {9.95, 5.97}
+STEP dt = 0.5 T (2.49 s): RK4 {period s, amplitude} = {25., 4.26}; Euler = {27.56, 5.64}
+STEP dt = 0.25 T (1.24 s): RK4 {period s, amplitude} = {24.98, 4.254}; Euler = {27.13, 5.134}
+STEP dt = 0.1 T (0.5 s): RK4 {period s, amplitude} = {24.98, 4.254}; Euler = {26.02, 4.686}
+STEP dt = 0.05 T (0.25 s): RK4 {period s, amplitude} = {24.98, 4.254}; Euler = {25.53, 4.49}
+STEP dt = 0.02 T (0.1 s): RK4 {period s, amplitude} = {24.98, 4.254}; Euler = {25.21, 4.354}
+STEP dt = 0.01 T (0.05 s): RK4 {period s, amplitude} = {24.98, 4.254}; Euler = {25.1, 4.305}
+TOL ensemble k = -0.5, w = 2.2 m (200 draws; default vs PrecisionGoal 10, MaxStepSize 0.05 T): 'exceeds' flags differing 0, 'persistent crush' flags differing 0; mean exposure 123.67 vs 123.67 person-min; largest single-draw difference 0.
+TOL ensemble k = 0.25, w = 2.5 m (200 draws; default vs PrecisionGoal 10, MaxStepSize 0.05 T): 'exceeds' flags differing 0, 'persistent crush' flags differing 0; mean exposure 294.94 vs 294.94 person-min; largest single-draw difference 0.01
+TOL ensemble k = 0, w = 2.8 m (200 draws; default vs PrecisionGoal 10, MaxStepSize 0.05 T): 'exceeds' flags differing 0, 'persistent crush' flags differing 0; mean exposure 26.76 vs 26.76 person-min; largest single-draw difference 0.
+TOL lambda at 30 s, standard (PrecisionGoal 10, max step 0.02 T): 0.077 +- 0.018 per min
+TOL lambda at 30 s, tighter (PrecisionGoal 12, max step 0.01 T): 0.084 +- 0.021 per min
+TOL lambda at 30 s, looser (PrecisionGoal 8, max step 0.05 T): 0.09 +- 0.024 per min
