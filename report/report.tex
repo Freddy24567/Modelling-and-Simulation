@@ -15,7 +15,6 @@
 \usepackage{placeins}
 \usepackage{flafter}
 \usepackage{microtype}
-\usepackage[most]{tcolorbox}
 \usepackage[colorlinks=true,linkcolor=black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
 \graphicspath{{figures/}}
 \setlist{nosep,leftmargin=1.4em}
@@ -64,8 +63,8 @@
 \rule{\linewidth}{0.6pt}
 
 \vspace{1.6cm}
-{\large Lok Hang Liang}\quad {\small CID: 0XXXXXXX}\\[0.2cm]
-{\large Ziai Tu}\quad {\small CID: 0XXXXXXX}
+{\large Lok Hang Liang}\quad {\small CID: 02556701}\\[0.2cm]
+{\large Ziai Tu}\quad {\small CID: 02601389}
 
 \vspace{1.4cm}
 Code, notebook and data:\\[0.15cm]
@@ -75,11 +74,6 @@ Code, notebook and data:\\[0.15cm]
 10 December 2026\\[0.2cm]
 Word count: 3,340 (Sections 1--7, by \texttt{texcount}; excluding abstract, captions, tables, equations, references and appendices)
 
-\vspace{0.6cm}
-\begin{minipage}{0.86\linewidth}\small
-\textbf{Use of generative AI.} Generative AI (Anthropic Claude) was used as an assistant for writing and debugging the Mathematica
-scripts, for checking derivations and for editing the text. All modelling choices, results and conclusions were reviewed and verified by the authors.
-\end{minipage}
 \end{center}
 \end{titlepage}
 
@@ -241,15 +235,15 @@ e-folding time for a zone to empty through an open exit; with this choice the ex
 $\mu$ compares the demand with one exit's maximum flow. Scaling
 by $\tau_K$ or $T_h$ instead would hide the exit, which every model contains.
 
-\begin{tcolorbox}[colback=gray!6,colframe=black!60,boxrule=0.5pt,left=4pt,right=4pt,top=3pt,bottom=3pt]
+\medskip\noindent
 \textbf{Scales.}\quad $u_i=\dfrac{\rho_i}{\rmax}$,\quad $q=\dfrac{Q}{L_z w\rmax}$,\quad $\eta_j=\dfrac{y_j}{\rmax}$,\quad $s=\dfrac{t}{T}$,\quad
-$\boxed{T=\dfrac{L_z}{\vd}\approx 5.0\ \mathrm{s}}$\\[5pt]
+$T=\dfrac{L_z}{\vd}\approx 5.0\ \mathrm{s}$\\[5pt]
 \textbf{Groups} (nominal values).\quad $\mu=\dfrac{\Lambda}{w\,\vd\,\rmax}$,\quad
 $\theta=\dfrac{\rc}{\rmax}=0.68$,\quad $\varepsilon=\dfrac{\tau_K}{T}=2$,\quad $\beta=\dfrac{\tau_q}{T}=1$,\\[5pt]
 $\delta=\dfrac{\tau}{T}=2$,\quad $\kappa=k\,\rmax$,\quad $\dfrac{T_h}{T}$,\quad and $A$, $b$, $c$, $n$, $m$, which are already dimensionless.\\[5pt]
 \textbf{Equations} ($'=d/ds$).\quad $q'=\mu(s)-f_1-f_2$,\qquad $f_i=p_i\,[\mu(s)+q/\beta]\,E(u_i)$,\qquad $u_i'=f_i-u_i\,(1-cK_i)$,\\[4pt]
 $\varepsilon K_i'=S(u_i)-K_i$,\qquad $p_1=\sigma(\kappa\,\eta_m+b)$,\qquad $(\delta/m)\,\eta_j'=\eta_{j-1}-\eta_j$,\qquad $\eta_0=u_1-u_2$.
-\end{tcolorbox}
+\par\medskip
 
 Sixteen parameters in three dimensions (persons, length, time) give thirteen groups by dimensional analysis. The model has
 twelve (seven formed, five already dimensionless), because $\Lambda$ and $w$ appear only as $\Lambda/w$. $\Lambda$ and $w$
