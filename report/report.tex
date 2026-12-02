@@ -16,7 +16,7 @@
 \usepackage{flafter}
 \usepackage{microtype}
 \usepackage[colorlinks=true,linkcolor=black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
-\graphicspath{{figures/}}
+\graphicspath{{figures/}{../figures/}}
 \setlist{nosep,leftmargin=1.4em}
 \setlength{\parskip}{0.45em}
 \setlength{\parindent}{0pt}
@@ -72,7 +72,7 @@ Code, notebook and data:\\[0.15cm]
 
 \vfill
 10 December 2026\\[0.2cm]
-Word count: 3,340 (Sections 1--7, by \texttt{texcount}; excluding abstract, captions, tables, equations, references and appendices)
+Word count: 3,484 (Sections 1--7, by \texttt{texcount}; excluding abstract, captions, tables, equations, references and appendices)
 
 \end{center}
 \end{titlepage}
@@ -80,63 +80,67 @@ Word count: 3,340 (Sections 1--7, by \texttt{texcount}; excluding abstract, capt
 % ------------------------------------------------------------------ abstract
 \begin{abstract}
 \noindent Crowd crushes happen at bottlenecks. We ask how wide the exits of a busy station concourse must be, and which operational
-measures keep the density at the exits below the crush threshold. Four nested ODE models are built, each adding one mechanism.
-Exit flow is calibrated to experiments and people are conserved through an upstream queue. Falls create a \emph{crush trap}:
-a crush forms when demand exceeds $1.72$ persons\,s$^{-1}$ per metre of exit and clears only below $0.87$. Two exits that share a crowd are less safe than two separate ones: when people follow the crowd the even split breaks and the crush cascades to both exits, and when they avoid the
-crowd strongly on out-of-date information the two exits oscillate (Hopf bifurcation, 25\,s period). Pulsed arrivals give weak
-chaos only in a narrow band of pulse periods near 30\,s, not at train headways. A 200-draw ensemble shows that width alone prevents persistent crushes only if people do not herd, that
-smoothing arrivals can turn intermittent crushes into continuous ones, and that, within the model, an entry-flow limiter set
-below the crush-onset flow prevents crushes for every behaviour tested, at a cost of $14$--$28$\,s of queueing per passenger.
+measures keep the density at the exits below the crush threshold. Four nested ODE models are built. Exit flow is calibrated to
+experiments and people are conserved through an upstream queue. Falls create a \emph{crush trap}: at nominal parameters a crush
+forms when demand exceeds $1.72$ persons\,s$^{-1}$ per metre of exit, which is close to measured bottleneck capacity, and clears
+only below $0.87$. With two exits, herding breaks the even split in a subcritical pitchfork: a one-sided crush coexists with the
+even split far below the threshold, and above it the crush cascades to both exits. Strong avoidance on out-of-date information
+makes the exits oscillate (Hopf bifurcation, 25\,s period). Pulsed arrivals give weak chaos only in a narrow band of pulse
+periods near 30\,s, far from train headways. A 200-draw ensemble shows that no tested width is enough when people herd strongly, and that smoothing arrivals can turn intermittent crushes into continuous ones. Two measures prevent persistent
+crushes for every behaviour tested: dividing arrivals evenly between the exits, and an entry-flow limiter set below the
+crush-onset flow. The limiter costs $13$--$22$\,s of queueing per passenger and a holding area for about 270 people; with
+smoothed arrivals as well, $1$--$12$\,s and 125 people.
 \end{abstract}
 
 % ------------------------------------------------------------------ 1
 \section{Introduction and scope}
 
-Fatal crowd crushes are caused by density at bottlenecks, not by panic. Simulations of the 2022 Seoul Halloween disaster put the
-mean density in the alley at $7.6\ppm$ and the peak near $10$~\cite{liang2024}; at about $7\ppm$ a crowd moves like a fluid and
-individuals lose control of their movement~\cite{fruin1993,helbing2007}. This report models the approach to the exits of a
-station concourse and uses the model as a designer would.
+Fatal crowd crushes are caused by density at bottlenecks rather than by panic. Simulations of the 2022 Seoul Halloween disaster
+put the mean density in the alley at $7.6\ppm$ and the peak near $10$~\cite{liang2024}; at about $7\ppm$ a crowd moves like a
+fluid and individuals lose control of their movement~\cite{fruin1993,helbing2007}. This report models the approach to the exits
+of a station concourse. The setting is two exits that share the passengers of trains arriving every 2--5 minutes, about
+5~persons\,s$^{-1}$ on average ($600$--$1{,}500$ passengers per train).
 
 \textbf{Design question.} \emph{How wide must the exits be, and which operational measures keep the density at the exits below the crush threshold?}
 
 \textbf{Link to the course theme.} The brief (after Danby~\cite{danby1997}) asks for interacting animal populations. Collective escape is an
-animal-behaviour problem too: ants escaping through two exits break the symmetry and overload one of them~\cite{altshuler2005},
-sheep clog at a gate~\cite{garcimartin2015}, and whether people follow or avoid a crowd is studied in the same
-literature~\cite{haghani2017}. Each iteration below has an ecological counterpart: the crush trap of Model~2 is the spruce-budworm
-outbreak~\cite{ludwig1978}, the exit choice of Model~3 is a choice between two patches, and the train pulses of Model~4 are seasonal forcing.
+animal-behaviour problem too: ants escaping through two exits overload one of them~\cite{altshuler2005},
+sheep clog at a gate~\cite{garcimartin2015}, and following or avoiding a crowd is studied in the same
+literature~\cite{haghani2017}. Each iteration has an ecological counterpart: the crush trap of Model~2 is the spruce-budworm
+outbreak~\cite{ludwig1978}, the exit choice of Model~3 a choice between two patches, and the train pulses of Model~4 seasonal forcing.
 
-\textbf{Rules of this universe}, each with its justification:
+\textbf{Assumptions.}
 \begin{itemize}
 \item A concourse has two identical exits of width $w$, the smallest layout in which people have a choice. In front of each
 is an \emph{approach zone}, as wide as the exit and $L_z$ deep.
-\item Each zone has one density $\rho_i(t)$. A zone holds about 30 people: enough for a continuum, too few to resolve waves inside it.
+\item Each zone has one density $\rho_i(t)$. A zone holds 15 to 50 people, so its density is taken as uniform.
 \item People are conserved. Whoever cannot enter a zone that is nearly at close packing waits in an upstream queue $Q$.
 \item Passage speed through an exit is constant, so flow rises with density; the calibration data show no capacity drop.
-\item Above a crush density $\rc$ people fall and block part of the exit, and get up again after a time $\tau_K$. This is the
-feedback that makes crushes self-sustaining~\cite{helbing2007}.
-\item People choose an exit from the density difference they perceive, possibly a few seconds out of date, because both
-following and avoiding a crowd are observed~\cite{haghani2017}.
-\item Trains deliver passengers in pulses, idealised as a sinusoid (real pulses are sharper, so this is the gentle case).
+\item Above a crush density $\rc$ people fall and block part of the exit, and get up again after a time $\tau_K$. This
+feedback makes crushes self-sustaining~\cite{helbing2007}.
+\item People choose an exit from the density difference they perceive, possibly a few seconds out of date. Both following
+and avoiding a crowd are observed~\cite{haghani2017}.
+\item Trains deliver passengers in pulses, idealised as a sinusoid (real pulses are sharper).
 \end{itemize}
 
-The stakeholder is the station designer and operator. They control the exit width, how arrivals are released, signage,
-information displays and entry gates. They do not control the crush density, how strongly falls block an exit, or whether
-people follow the crowd. The model is built in four iterations (Figure~\ref{fig:sys}, Table~\ref{tab:ladder}).
+The stakeholder is the station designer and operator, who controls the exit width, how arrivals are released, signage,
+information displays and entry gates, but not the crush density, how strongly falls block an exit, or whether
+people follow the crowd. The model was built in four iterations (Figure~\ref{fig:sys}, Table~\ref{tab:ladder}).
 
-\begin{figure}[htbp]
+\begin{figure}[!tbp]
 \centering
-\includegraphics[width=0.98\linewidth]{fig_sys_all.pdf}
+\includegraphics[width=0.9\linewidth]{fig01_systems_diagram.pdf}
 \caption{Stock-and-flow diagrams of the four iterations. Colours match the equations of Section~\ref{sec:model}: orange is what
 Model~2 adds, blue Model~3 and green Model~4. Solid arrows are flows of people, dashed arrows are influences; $I=\Lambda+Q/\tau_q$
-is the inflow offered to the zones.}
+is the inflow offered to the zones (symbols in Section~\ref{sec:model}).}
 \label{fig:sys}
 \end{figure}
 
 % ------------------------------------------------------------------ 2
 \section{Model, iterations and scaling}\label{sec:model}
 
-\textbf{Dimensional model.} The full model (Model~4) for exits $i=1,2$ is written once; colours mark the iteration that
-introduces each term (\two{Model~2}, \three{Model~3}, \four{Model~4}):
+\textbf{Dimensional model.} To save space the equations of the last model (Model~4, exits
+$i=1,2$) are written once, with colour marking the iteration that introduces each term (\two{Model~2}, \three{Model~3}, \four{Model~4}):
 \begin{align}
 \frac{dQ}{dt} &= \Lambda(t) - F_1 - F_2, & F_i &= \three{p_i}\Bigl(\Lambda(t) + \frac{Q}{\tau_q}\Bigr)E(\rho_i), \label{eq:Q}\\
 L_z w\,\frac{d\rho_i}{dt} &= F_i - w\,\vd\,\rho_i\,\two{(1 - cK_i)}, & \two{\tau_K\frac{dK_i}{dt}} &\two{{}= S(\rho_i) - K_i}, \label{eq:rho}\\
@@ -147,16 +151,17 @@ E(\rho)=1-(\rho/\rmax)^8,\qquad S(\rho)=\frac{\rho^n}{\rho^n+\rc^{\,n}},\qquad \
 \Lambda(t)=\Lambda_0\,\bigl[1+\four{A\sin(2\pi t/T_h)}\bigr].
 \]
 $F_i$ is the flow of people into zone $i$: new arrivals plus the queue, which pushes in over a time $\tau_q$. $E$ blocks entry
-only near close packing (the steep exponent 8). The exit passes $\vd\rho_i$ per metre ($\vd$ is the passage speed), of which a
-fraction $c$ is lost when it is fully blocked. Blockage $K_i$ switches on above $\rc$ ($S$,
-with $n=6$ for a sharp onset). The perceived density difference $y_m$ is the true one passed through $m$ lag stages of mean
+only near close packing, hence the steep exponent. The exit passes $\vd\rho_i$ per metre, where $\vd$ is the passage speed; a
+fraction $c$ of this is lost when the exit is fully blocked. Blockage $K_i$ switches on above $\rc$ through $S$,
+with $n=6$ for a sharp onset. The perceived density difference $y_m$ is the true one passed through $m$ lag stages of mean
 total delay $\tau$. $k>0$ means \emph{herding} (people prefer the busier exit) and $k<0$ \emph{avoidance}; at $k=0.5$ a
 difference of $1$\,person\,m$^{-2}$ shifts the split from 50:50 to 62:38. $b$ is a fixed bias towards exit~1. Arrivals have mean $\Lambda_0$,
 pulse amplitude $A$ and period $T_h$.
 
 \begin{table}[H]
 \centering\small
-\caption{The four iterations. Each reduces to the previous one when its switch is turned off.}
+\caption{The four iterations. Each reduces to the previous one when its switch is turned off; Model~1 needs the queue so that
+people are conserved when a zone is full.}
 \label{tab:ladder}
 \begin{tabularx}{\linewidth}{@{}l l c l X@{}}
 \toprule
@@ -164,25 +169,57 @@ Model & Adds & States & Switch & New behaviour (driving parameter)\\
 \midrule
 1 & one exit, queue & 2 & -- & unique stable node\\
 2 & falls and blockage & 3 & $c=0$ & crush trap: saddle-node fold, hysteresis ($\Lambda/w$)\\
-3 & second exit, choice, lag & $5+m$ & $k=0$; $\tau\to0$ & pitchfork, cascade ($k$); Hopf cycle ($\tau$)\\
+3 & second exit with choice; lag & $5+m$ & $k=0$; $\tau\to0$ & pitchfork, cascade ($k$); Hopf cycle ($\tau$)\\
 4 & pulsed arrivals & $5+m$ & $A=0$ & locking, quasi-periodicity, chaos ($T_h$)\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Model~1 is the smallest meaningful model: it needs the queue so that people are conserved when a zone is full.
+\textbf{Calibration.} The exit-flow law was fitted to the nine runs of Nicolas et al.~\cite{nicolas2017}, who measured flow
+through a $0.72$\,m doorway against density: $\vd = 0.402\pm0.011$\,m\,s$^{-1}$ (Appendix~\ref{app:cal}). A saturating law could not be identified
+from these data, so the linear law is kept and $\vd$ is varied by $\pm20\%$ in Section~\ref{sec:design}. The trials were competitive,
+so $\vd\rmax = 3.8\ppms$ is an upper bound on capacity, and every real-unit threshold below scales with $\vd$. Table~\ref{tab:par} lists every variable and parameter with its units.
 
 
-\textbf{Calibration.} The exit-flow law was fitted to the nine runs of Nicolas et al.~\cite{nicolas2017} (flow through a $0.72$\,m
-doorway against density): $\vd = 0.402\pm0.011$\,m\,s$^{-1}$ (Appendix~\ref{app:cal}). A saturating law could not be identified
-from these data, so the linear law is kept and $\vd$ is varied by $\pm20\%$ in Section~\ref{sec:design}. These were competitive
-egress trials, so $\vd\rmax = 3.8\ppms$ is an upper bound on capacity, and every real-unit threshold below scales with $\vd$. Table~\ref{tab:par} lists every variable and parameter with its units.
+\textbf{Non-dimensionalisation.} Density is scaled by close packing, so $0\le u_i\le1$. Time is scaled by $T=L_z/\vd\approx5$\,s, the
+e-folding time for a zone to empty through an open exit. With this choice the exit term $-u_i$ has no parameter left, and
+$\mu$ compares the demand with one exit's maximum flow. Scaling by $\tau_K$ or $T_h$ instead would hide the exit, which every
+model contains. With $u_i=\rho_i/\rmax$, $q=Q/(L_z w\rmax)$, $\eta_j=y_j/\rmax$, $s=t/T$ and $'=d/ds$, the model becomes
+\begin{align}
+q' &= \mu(s)-f_1-f_2, & f_i &= p_i\,[\mu(s)+q/\beta]\,E(u_i), & u_i' &= f_i-u_i\,(1-cK_i), \label{eq:nd1}\\
+\varepsilon K_i' &= S(u_i)-K_i, & p_1 &= \sigma(\kappa\,\eta_m+b), & (\delta/m)\,\eta_j' &= \eta_{j-1}-\eta_j,\quad \eta_0=u_1-u_2, \label{eq:nd2}
+\end{align}
+with the groups of Table~\ref{tab:groups}.
 
 \begin{table}[H]
 \centering\small
+\caption{Dimensionless groups. $A$, $b$, $c$, $n$ and $m$ are already dimensionless. With two exits $\mu$ counts the demand of both, so $1.2\ppms$ per exit is $\mu=0.63$.}
+\label{tab:groups}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Group & Definition & Meaning & Nominal value\\
+\midrule
+$\mu$ & $\Lambda/(w\,\vd\,\rmax)$ & demand over one exit's maximum flow & $0.31$ at $1.2\ppms$\\
+$\theta$ & $\rc/\rmax$ & crush onset as a fraction of close packing & $0.68$\\
+$\varepsilon$ & $\tau_K/T$ & blockage response over zone turnover & $2$\\
+$\beta$ & $\tau_q/T$ & queue push-in over zone turnover & $1$\\
+$\delta$ & $\tau/T$ & perception lag over zone turnover & $2$\\
+$\kappa$ & $k\,\rmax$ & choice sensitivity to a full-density difference & $-9.5$ to $9.5$\\
+$T_h/T$ & & pulse period over zone turnover & $24$--$60$ at train headways\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Dimensional analysis allows thirteen groups (sixteen parameters, three dimensions: persons, length, time); the model needs
+twelve because $\Lambda_0$ and $w$ enter only as $\Lambda_0/w$, inside $\mu$. The timescales are ordered: zone turnover $T=5$\,s, blockage and
+perception lags of about 10\,s, the model's own cycle of 25\,s (Section~\ref{sec:m3}), train headways of $120$--$300$\,s, and
+crush recovery over minutes.
+
+\begin{table}[!t]
+\centering\small
 \caption{Variables and parameters, grouped as system, initial-condition, intervention and simulation parameters. Status: D fitted
 to data, L literature, M modelling choice (varied in the ensemble, except $n$ and $m$, which are fixed), S scenario or design choice. Nominal values used in
-Sections~\ref{sec:m12}--\ref{sec:m4}: $c=0.85$, $\rc=6.5\ppm$, $\rmax=9.5\ppm$, $L_z=2$\,m, $\tau_K=10$\,s, $\tau_q=5$\,s.}
+Sections~\ref{sec:m12}--\ref{sec:m4}: $c=0.85$, $\rc=6.5\ppm$, $\rmax=9.5\ppm$, $L_z=2$\,m, $\tau_K=10$\,s, $\tau_q=5$\,s, $\tau=10$\,s.}
 \label{tab:par}
 \setlength{\tabcolsep}{4pt}\footnotesize
 \begin{tabularx}{\linewidth}{@{}l X l l l l@{}}
@@ -201,7 +238,7 @@ $F_i$, $\Lambda$ & entry flow to zone $i$; total arrival rate & persons\,s$^{-1}
 $\vd$ & passage speed through an exit & m\,s$^{-1}$ & $0.402$ (varied $\pm20\%$) & D~\cite{nicolas2017} & no\\
 $\rmax$ & close-packing density & persons\,m$^{-2}$ & $9$--$10$ & L~\cite{nicolas2017,helbing2007} & no\\
 $\rc$ & crush (falls) onset density & persons\,m$^{-2}$ & $6$--$8$ & L~\cite{fruin1993,liang2024} & no\\
-$c$ & exit flow lost when fully blocked & -- & $0.6$--$0.9$ & M & no\\
+$c$ & exit flow lost when fully blocked & -- & $0.6$--$0.9$ & M~\cite{helbing2007} & no\\
 $n$ & steepness of blockage onset & -- & $6$ & M & no\\
 $\tau_K$ & blockage response time & s & $5$--$15$ & M & no\\
 $\tau_q$ & push-in time of queued people & s & $2$--$10$ & M & no\\
@@ -210,11 +247,11 @@ $k$ & choice sensitivity ($>0$ herding) & m$^2$\,person$^{-1}$ & $-1$ to $1$ & M
 $b$ & bias towards exit 1 & -- & $-0.8$ to $0.8$ & S & layout\\
 $\tau$, $m$ & perception lag and its stages & s, -- & $8$--$15$; $4$ & M & displays\\
 $w$ & width of each exit & m & $1.4$--$3.6$ & S & yes\\
-$\Lambda_0$ & mean arrival rate (both exits) & persons\,s$^{-1}$ & $5$ & S & no\\
+$\Lambda_0$ & mean arrival rate (both exits) & persons\,s$^{-1}$ & $5$ & S & stewards\\
 $A$, $T_h$ & pulse amplitude; period (headway) & --, s & $0.8$; $120$--$300$ & S & smoothing\\
 \midrule
 \multicolumn{6}{@{}l}{\emph{Initial-condition parameters}}\\
-$\rho_i(0)$ & starting densities & persons\,m$^{-2}$ & $(0.20\pm0.01)\,\rmax$ & S & \\
+$\rho_i(0)$ & starting densities & persons\,m$^{-2}$ & $(0.20\pm0.01)\,\rmax$; random in Fig.~\ref{fig:pitch}c & S & \\
 \midrule
 \multicolumn{6}{@{}l}{\emph{Intervention parameters} (Section~\ref{sec:design})}\\
 $\Delta k$ & shift of $k$ by signage & m$^2$\,person$^{-1}$ & $-0.5$ (assumed) & S & yes\\
@@ -229,36 +266,13 @@ $\Jl$ & entry-flow limit per metre of exit & persons\,m$^{-1}$\,s$^{-1}$ & $1.2$
 \end{tabularx}
 \end{table}
 
-
-\textbf{Non-dimensionalisation.} Density is scaled by close packing, so $0\le u_i\le1$. Time is scaled by $T=L_z/\vd$, the
-e-folding time for a zone to empty through an open exit; with this choice the exit term $-u_i$ has no parameter left, and
-$\mu$ compares the demand with one exit's maximum flow. Scaling
-by $\tau_K$ or $T_h$ instead would hide the exit, which every model contains.
-
-\medskip\noindent
-\textbf{Scales.}\quad $u_i=\dfrac{\rho_i}{\rmax}$,\quad $q=\dfrac{Q}{L_z w\rmax}$,\quad $\eta_j=\dfrac{y_j}{\rmax}$,\quad $s=\dfrac{t}{T}$,\quad
-$T=\dfrac{L_z}{\vd}\approx 5.0\ \mathrm{s}$\\[5pt]
-\textbf{Groups} (nominal values).\quad $\mu=\dfrac{\Lambda}{w\,\vd\,\rmax}$,\quad
-$\theta=\dfrac{\rc}{\rmax}=0.68$,\quad $\varepsilon=\dfrac{\tau_K}{T}=2$,\quad $\beta=\dfrac{\tau_q}{T}=1$,\\[5pt]
-$\delta=\dfrac{\tau}{T}=2$,\quad $\kappa=k\,\rmax$,\quad $\dfrac{T_h}{T}$,\quad and $A$, $b$, $c$, $n$, $m$, which are already dimensionless.\\[5pt]
-\textbf{Equations} ($'=d/ds$).\quad $q'=\mu(s)-f_1-f_2$,\qquad $f_i=p_i\,[\mu(s)+q/\beta]\,E(u_i)$,\qquad $u_i'=f_i-u_i\,(1-cK_i)$,\\[4pt]
-$\varepsilon K_i'=S(u_i)-K_i$,\qquad $p_1=\sigma(\kappa\,\eta_m+b)$,\qquad $(\delta/m)\,\eta_j'=\eta_{j-1}-\eta_j$,\qquad $\eta_0=u_1-u_2$.
-\par\medskip
-
-Sixteen parameters in three dimensions (persons, length, time) give thirteen groups by dimensional analysis. The model has
-twelve (seven formed, five already dimensionless), because $\Lambda$ and $w$ appear only as $\Lambda/w$. $\Lambda$ and $w$
-enter only through $\mu$, and $\vd$ and $L_z$ only through $\mu$ and $T$. The examples in Sections~\ref{sec:m12}--\ref{sec:m3} use $1.2\ppms$ per exit, which is $\mu=0.31$ for one exit and $0.63$ for two. The timescales are ordered: zone turnover $T=5$\,s, blockage and
-perception lags of about 10\,s, the model's own cycle of 25\,s (Section~\ref{sec:m3}), train headways of $120$--$300$\,s, and
-crush recovery over minutes. $T$ contains the lumping length $L_z$, so times quoted in seconds depend on that choice.
-
-
 % ------------------------------------------------------------------ 3
 \section{Models 1--2: one exit and the crush trap}\label{sec:m12}
 
-\textbf{Model 1 (no falls, $c=0$).} One exit carries demand $\Lambda/w$ per metre. The only fixed point is
-$\rho^*=\Lambda/(w\vd)$ with a negligible queue. At $\Lambda/w=1.2\ppms$ the eigenvalues of the Jacobian are $-1.03$ and
-$-0.97$ (in units of $1/T$): a stable node. Density rises in proportion to demand and the design rule is simply
-$\Lambda/w<\vd\rc\approx2.6\ppms$. Nothing can go suddenly wrong, which is the limitation that motivates Model~2.
+\textbf{Model 1 (no falls, $c=0$).} One exit carries demand $\Lambda/w$ per metre. The only fixed point is $u^*=\mu$, that is
+$\rho^*=\Lambda/(w\vd)$, with a negligible queue. Its Jacobian has negative trace and determinant $E(u^*)/\beta>0$ for every
+demand below capacity, so it is always stable (eigenvalues $-1.03$ and $-0.97$ per $T$ at $1.2\ppms$, a node).
+Density rises in proportion to demand and the design rule is $\Lambda/w<\vd\rc\approx2.6\ppms$. Model~1 has no sudden transition, so it cannot produce a crush; Model~2 adds falls.
 
 \textbf{Model 2 (falls).} With blockage, fixed points satisfy $G(u)=\mu$ with $G(u)=u\,[1-cS(u)]$, the flow the exit passes at
 density $u$. Two fixed points merge in a saddle-node bifurcation (fold)~\cite{strogatz} where $G'(u)=0$, which is also where the Jacobian's determinant
@@ -267,319 +281,368 @@ sign and
 \begin{equation}
 \text{a fold exists if and only if}\quad c>c^*=\frac{4n}{(n+1)^2}=0.49\quad(n=6),
 \end{equation}
-independently of $\rc$ (the notebook checks this symbolically). With $n=6$ every $c$ in the assumed range has the fold
-(Appendix~\ref{app:trap}); a gentler onset of falls would need more blockage ($c^*=0.64$ for $n=4$).
+independently of $\rc$ (checked symbolically in the notebook); a gentler onset of falls needs more blockage ($c^*=0.64$ for $n=4$).
 
-Figure~\ref{fig:bif}a shows the result in real units. As demand rises, the free-flow node and the saddle merge at the fold:
-a crush forms above $1.72\ppms$. At nominal parameters the crushed state is not a fixed point: the blocked exit passes less than arrives, the zone
-fills to close packing and the queue grows. It ends only when demand falls below what the blocked exit can pass at close packing, $\vd\rmax[1-cS(\rmax)]=0.87\ppms$, which is 49\% below the onset flow. Between $0.87$ and $1.72$ free flow and the crush coexist; this band is the
-\emph{crush trap}. Network Rail plans station passageways and concourses for $40$--$50$ persons\,m$^{-1}$\,min$^{-1}$ in normal
-operation ($0.67$--$0.83\ppms$), which is below the trap. But it allows $65$ during disruption and $80$ in evacuation ($1.08$ and
-$1.33\ppms$)~\cite{networkrail2023}, and the UK Green Guide allows $82$ ($1.37\ppms$) on level egress routes at sports
-grounds~\cite{greenguide}. At nominal parameters these lie inside the trap: an exit run at its evacuation flow is safe in steady state but cannot clear
-a crush once one has formed. Over the assumed parameter ranges the evacuation flow is inside the trap in 45\% of the draws of
-Section~\ref{sec:design}, and normal-operation flows in at most 6\%.
+Figure~\ref{fig:bif}a shows the steady states in real units. As demand rises, the free-flow node and the saddle merge at the fold:
+a crush forms above $1.72\ppms$ ($\mu=0.45$). At nominal parameters the crushed state is not a fixed point: the blocked exit
+passes less than arrives, the zone fills to close packing and the queue grows. It ends only when demand falls below what the
+blocked exit passes at close packing, $\vd\rmax[1-cS(\rmax)]=0.87\ppms$ ($\mu=0.23$), which is 49\% below the onset flow. Between the
+two, free flow and the crush coexist; this band is the \emph{crush trap}. Figure~\ref{fig:bif}b shows it against $c$: the onset
+and recovery flows meet in a cusp at $c^*$. For
+$c<0.71$ the recovery flow is a second fold and the crushed state is a steady state with a bounded queue, so two stable
+states coexist in the strict sense; for larger $c$ the recovery flow is the flow at close packing. Over the assumed ranges the demand cut needed to clear a crush is $7$--$63\%$ (median 28\%).
 
-\begin{figure}[htbp]
+\begin{figure}[!tbp]
 \centering
-\includegraphics[width=\linewidth]{fig1_bifurcation.png}
-\caption{Model~2 at nominal parameters ($c=0.85$, $\rc=6.5\ppm$). (a) Steady states against demand: stable branch solid, saddle
-dashed (drawn from the analytic $G$, since simulations never show unstable branches), Model~1 in grey; numbers in persons\,m$^{-1}$\,s$^{-1}$.
-(b) Phase plane at $\Lambda/w=1.2\ppms$ with an empty queue at the start: nullclines, four trajectories, the free-flow node,
-the saddle, and the starting states that end in a crush (shaded).}
+\includegraphics[width=\linewidth]{fig02_crush_trap.png}
+\caption{Model~2 ($\rc=6.5\ppm$; $c=0.85$ except in b). (a) Steady states against demand: stable branches solid, the saddle
+dashed (drawn from the analytic $G$, since simulations never show unstable branches), Model~1 in grey. (b) Onset and recovery
+flows against the blockage fraction; grey lines are Network Rail's planning flows in persons per metre per minute (50 normal operation, 65 disruption, 80 evacuation), and left of the
+dotted line the crushed state is a steady state. (c--e) Phase portraits below, inside and above the trap, for the planar system
+with the queue in balance: stream field, nullclines of $\rho$ (orange) and $K$ (dashed), node (filled), saddle (open); shaded
+starts end in a crush.}
 \label{fig:bif}
 \end{figure}
 
-\textbf{What tips an exit?} At $\Lambda/w=1.2\ppms$ the node has eigenvalues $(-1.05,-0.98,-0.45)$ and the saddle $(-1.87,-0.68,+0.21)$.
-Figure~\ref{fig:bif}b shows the phase plane of density and blockage. The boundary between recovery and crush passes next
-to the saddle (which has a small queue, so it lies just off this plane), and only 9\% of the area of this plane ends in a crush, all of it with substantial blockage: with nobody fallen
+\textbf{What tips an exit.} Figure~\ref{fig:bif}c--e shows the phase plane of density and blockage with the queue in balance,
+which has the same fixed points as the full model. Below the trap every start recovers and above it every start is crushed.
+Inside it, at $1.2\ppms$, the node has eigenvalues $(-1.05,-0.98,-0.45)$ per $T$ and the saddle $(-1.87,-0.68,+0.21)$, so
+a state near the saddle leaves it with an e-folding time of $T/0.214=23$\,s. Only 12\% of the plane ends in a crush, all of it with substantial blockage: with nobody fallen
 ($K=0$ at the start) even a zone at $0.99\rmax$ recovers. A crush is therefore locked in by falls that accumulate during a
-sustained surge (blockage builds over $\tau_K=10$\,s), not by a momentary density spike. Figure~\ref{fig:surge} confirms this in time: a 30\,s surge recovers, a
-60\,s surge does not; and after a crush, cutting demand to $0.9\ppms$ never clears it, whereas $0.8$ takes 17\,min and $0.6$
-takes 5.5\,min.
+sustained surge: a 30\,s surge recovers and a 60\,s surge does not (Figure~\ref{fig:surge}a).
 
-\begin{figure}[htbp]
+\textbf{Clearing a crush.} Cutting arrivals works slowly, because the queue still has to pass through the blocked
+exit (Figure~\ref{fig:surge}b): at $0.9\ppms$ the crush never clears, $0.8$ takes 17\,min and $0.6$ takes 5.5\,min. Holding
+entry completely for 15\,s is faster. The zone drains below $\rc$ in 7\,s and the fallen get up; readmitting at no more than
+$1.5\ppms$, below the onset flow, clears the backlog in 6\,min although arrivals never fell. Reopening without a cap
+crushes the exit again at once.
+
+\begin{figure}[!tbp]
 \centering
-\includegraphics[width=0.94\linewidth]{fig3_surge_recovery.png}
+\includegraphics[width=0.94\linewidth]{fig03_surge_recovery.png}
 \caption{Hysteresis in time (Model~2, nominal parameters). (a) Demand steps from $1.2$ to $2.2\ppms$ for 30\,s or 60\,s.
-Dark band: both surges on; light band: only the 60\,s surge. (b) After a 60\,s surge (band), stewards cut demand at 5\,min.}
+Dark band: both surges on; light band: only the 60\,s surge. (b) After a 60\,s surge (band) a crush is established; at 5\,min
+either arrivals are cut, or entry is held for 15\,s and then limited to $1.5\ppms$ while arrivals stay at $1.2$.}
 \label{fig:surge}
 \end{figure}
 
-\textbf{Interpretation.} Crush risk is a tipping point, not a smooth function of demand. Exits must be sized for surges rather
-than mean flow, and prevention is far cheaper than recovery. Model~2 has one exit, so it cannot say how people distribute
-themselves; Model~3 adds that.
-\FloatBarrier
+\textbf{Check against measurements.} Table~\ref{tab:val} compares the model with observations it was not fitted to. The onset
+flow sits at measured bottleneck capacity, and the densities and the flow collapse are of the observed size. Two rows disagree.
+The model's crush locks in at least ten times faster than the 2006 Mina disaster developed, so its times are too short by that factor. And dense crowds in controlled trials pass an exit without falling, so ``a crush forms
+above $1.72$'' is a hazard threshold for a crowd under sustained pressure; an ordinary crowd at that flow queues.
+
+\begin{table}[H]
+\centering\small
+\caption{The model against measurements that were not used to fit it.}
+\label{tab:val}
+\begin{tabularx}{\linewidth}{@{}p{3.3cm} X X@{}}
+\toprule
+Quantity & Measured & Model\\
+\midrule
+Capacity of a bottleneck & $1.61$--$1.97\ppms$ for widths $0.8$--$1.2$\,m~\cite{seyfried2009}; handbook value $1.3$ (SFPE handbook, quoted in~\cite{nicolas2017}) & onset flow $1.72$ nominal, $1.26$--$2.75$ over the assumed ranges; not fitted\\
+Density of the jam in front of it & $4$--$6\ppm$~\cite{seyfried2009} & free-flow branch ends at the fold, $5.2\ppm$\\
+Flow collapse at high density & flow falls by a factor of 3 or more above $6\ppm$ (Mina, 2006)~\cite{helbing2007} & implies $c\ge0.67$ and $\rc\approx6$; assumed $c=0.6$--$0.9$, $\rc=6$--$8$\\
+Time to disaster & over 30\,min after the flow broke down, 10\,min after turbulence set in~\cite{helbing2007} & a 60\,s surge locks in a crush: at least ten times too fast\\
+Dense crowd without falls & $7.6$--$9.0\ppm$ passed $3.1$--$3.3\ppms$ with no incident in controlled trials~\cite{nicolas2017} & with falls the exit would pass only $0.9$--$1.2$: $\rc$ stands for pressure as much as density\\
+Exit choice & congestion at a visible exit lowers its utility; the flow of others attracts when the exit is out of sight~\cite{haghani2016} & $k\le0$ where exits are visible; $k>0$ possible where they are not\\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 % ------------------------------------------------------------------ 4
 \section{Model 3: two exits, choice and delay}\label{sec:m3}
 
-People now choose exit~1 with probability $p_1=\sigma(k\,y_m+b)$. With $b=0$ the even split is always a fixed point: each
-exit carries half the demand, $G(u^*)=\mu/2$. A perturbation that moves people from one
-exit to the other leaves the queue unchanged, so its growth rate can be found by hand.
+People now choose exit~1 with probability $p_1=\sigma(k\,y_m+b)$. With $b=0$ the even split is always a fixed point,
+$G(u^*)=\mu/2$. A perturbation that moves people from one
+exit to the other leaves the queue unchanged, so its growth rate can be found by hand. The examples use $1.2\ppms$ per exit.
 
 \textbf{Herding ($k>0$): pitchfork.} The eigenvalue of this perturbation crosses zero, and the even split loses stability, when
 \begin{equation}
 k>\kc=\frac{1}{\rmax}\Bigl[\frac{2G'(u^*)}{\mu}-\frac{E'(u^*)}{E(u^*)}\Bigr],
 \end{equation}
 which gives $\kc=0.335$\,m$^2$\,person$^{-1}$ without falls and $0.316$ with them; the eigenvalues of the full numerical Jacobian
-change sign at the same values. Without falls the pitchfork is supercritical: the exits separate smoothly
-(Figure~\ref{fig:pitch}a), and in the phase plane the even split turns from a node into a saddle between two new nodes
-(Figure~\ref{fig:pitch}b).
+change sign at the same values. Without falls the pitchfork is supercritical: the two exits separate smoothly
+(Figure~\ref{fig:pitch}a; the notebook adds the phase plane of the two densities).
 
-With falls the pitchfork is subcritical. The uneven fixed points follow exactly from two algebraic conditions (red in
-Figure~\ref{fig:pitch}a). The branch leaves $\kc$ towards smaller $k$ and is unstable; on the way it passes Model~2's saddle beside free flow. It turns
-round at $k=0.024$ (under a tenth of $\kc$). Beyond the turn it is \emph{stable}: one exit is crushed ($8$--$9.4\ppm$) and the
-other is in free flow (below $4\ppm$), with a bounded queue. At $0.98\,\kc$ this state loses stability in a subcritical Hopf
-bifurcation. Its basin shrinks to nothing there, and beyond it both exits crush. So over nearly the whole range below $\kc$ a stable
-one-sided crush coexists with the stable even split. Below $\kc$ the even split survives only small imbalances; the dashed
-branch is the limit. A start with an imbalance 10\% larger than the dashed branch crushes one exit at $0.9\,\kc$, and both
-exits from $0.95\,\kc$. So $k<\kc$ does not make the even split safe.
+With falls it is subcritical (Figure~\ref{fig:pitch}b). The uneven fixed points solve two algebraic conditions, the flow
+balance $G(u_1)+G(u_2)=\mu$ and the choice balance $\kappa(u_1-u_2)=\ell(u_1)-\ell(u_2)$ with $\ell=\ln(G/E)$, and their
+stability follows from the Jacobian. The branch leaves $\kc$ towards smaller $k$, unstable, and turns round at $k=0.024$, under a
+tenth of $\kc$. Beyond the turn it is stable: one exit is crushed at $8$--$9.4\ppm$ while the other runs freely below $4\ppm$,
+with a bounded queue. This state is lost in a Hopf bifurcation at $0.98\,\kc$. Below $\kc$, then, the even split is one of two stable states, and the unstable branch between them marks the
+largest imbalance from which the even split recovers: at $0.95\,\kc$, about eight extra people in one zone tip it (for $2.5$\,m exits).
 
-Figure~\ref{fig:pitch}c shows what happens above $\kc$, at $k=0.5$.
-Herding overloads exit~1, which passes $\rc$ after $0.8$\,min; its throughput collapses, the queue backs
-up, and the overflow crushes exit~2 at $4.0$\,min (animated in Appendix~\ref{app:anim}). \emph{Two exits that share a crowd are
-less safe than two separate exits at the same demand per metre.}
+Which state is reached depends on where the crowd starts, so Figure~\ref{fig:pitch}c takes an ensemble over starting states:
+200 random pairs of starting densities, with blockage in balance with each. At $k=0.25$ ($0.79\,\kc$), 68 starts return to
+the even split, 127 end with one exit crushed and 5 with both. At $k=0.1$, a third of $\kc$, 96 still end with one exit
+crushed; at $k=0$ none do, and 193 recover. So $k<\kc$ does not make the even split safe.
 
-\begin{figure}[htbp]
+Above $\kc$, at $k=0.5$ (Figure~\ref{fig:pitch}d), herding overloads exit~1, which passes $\rc$ after $0.8$\,min; its
+throughput collapses, the queue backs up, and the overflow crushes exit~2 at $4.0$\,min (animated in
+Appendix~\ref{app:anim}). When people herd, two exits that share a crowd are less safe than two separate exits;
+Section~\ref{sec:design} tests separating them.
+
+\begin{figure}[!tbp]
 \centering
-\includegraphics[width=\linewidth]{fig4_pitchfork.png}
-\caption{Model~3 with herding, $1.2\ppms$ per exit, $b=0$, no lag. (a) Density at each exit against $k$. Black: without falls ($\kc=0.335$),
-simulation (points) on the analytic branch (line); dashed black, the unstable even split. Red: the analytic uneven states with
-falls ($c=0.85$), which leave the even split at $\kc=0.316$; dashed unstable, solid stable (one exit crushed, the other open),
-with stability from the eigenvalues of the Jacobian. (b) Phase plane without falls: the even split (open point) attracts every start at $k=0.2$ and is
-a saddle at $k=0.6$, between two stable uneven states (filled). (c) With falls the crush cascades from exit~1 to exit~2.}
+\includegraphics[width=0.9\linewidth]{fig04_herding.png}
+\caption{Model~3 with herding, $1.2\ppms$ per exit, $b=0$, no lag. (a) Without falls: simulation (points) on the analytic
+branch (line); dashed, the unstable even split. (b) With falls ($c=0.85$): analytic uneven states, dashed unstable and solid
+stable, with stability from the eigenvalues of the Jacobian. (c) Outcome of 200 random starts at $k=0.25$; dashed lines mark $\rc$.
+(d) Above $\kc$ the crush cascades from exit~1 to exit~2.}
 \label{fig:pitch}
 \end{figure}
 
 \textbf{Delayed avoidance ($k<0$): Hopf.} Avoiding the busier exit is stabilising if the information is current. With a lag,
 the growth rate $r$ of the same perturbation obeys $(r+a)(1+r\delta/m)^m+\Gamma=0$, where $\Gamma=|\kappa|\mu/2$ is the gain of
-the choice feedback and $a=1-\mu E'(u^*)/(2E(u^*))$ is the exit's own relaxation rate (this linear analysis is for the model without falls). At onset $r=i\omega$ and the product
-must equal $-\Gamma$, a phase of $180^\circ$. Each of the $m+1$ factors contributes less than $90^\circ$, and the gain needed
-is smallest when they share the $180^\circ$ equally, so
+the choice feedback and $a=1-\mu E'(u^*)/(2E(u^*))$ is the exit's own relaxation rate (model without falls). A phase argument (Appendix~\ref{app:cal}) gives
 \begin{equation}
 \text{an oscillation exists for some lag if and only if}\quad \frac{\Gamma}{a}>\sec^{m+1}\!\Bigl(\frac{\pi}{m+1}\Bigr).
 \end{equation}
-For $m=4$ this needs $|k|>0.97$\,m$^2$\,person$^{-1}$ (numerical eigenvalues agree, Appendix~\ref{app:hopf}), which is the edge
-of the range assumed for $k$. We therefore illustrate with strong avoidance, $k=-2$, twice the largest value assumed. The even split loses stability at
-$\tau_H=2.6$\,s, where a pair of eigenvalues crosses the imaginary axis at $\pm3.73\,i/T$ (period 8.4\,s). The amplitude grows
-continuously from zero (Figure~\ref{fig:hopf}a) and starts inside and outside converge to the same cycle
-(Figure~\ref{fig:hopf}b), so the Hopf bifurcation is supercritical. At $\tau=10$\,s the two exits fill and empty in anti-phase
-with a 25\,s period (Figure~\ref{fig:hopf}c).
+For $m=4$ this needs $|k|>0.97$\,m$^2$\,person$^{-1}$, and numerical eigenvalues agree. Figure~\ref{fig:hopf}a
+maps both instabilities of the even split in the plane of $k$ and lag. The assumed range reaches well past the pitchfork line
+but only touches the Hopf curve ($k=-0.98$ at a 15\,s lag), so we illustrate with strong avoidance, $k=-2$. The even split loses stability at $\tau_H=2.6$\,s, where a pair of eigenvalues crosses the imaginary
+axis at $\pm3.73\,i/T$ (period 8.4\,s). The amplitude grows continuously from zero (Figure~\ref{fig:hopf}b) and starts inside and
+outside converge to the same cycle (Figure~\ref{fig:hopf}c), so this Hopf bifurcation is supercritical. The period lengthens with the lag: at
+$\tau=10$\,s the two exits fill and empty in anti-phase every 25\,s (Figure~\ref{fig:hopf}d).
 
-\begin{figure}[htbp]
+\begin{figure}[!tbp]
 \centering
-\includegraphics[width=\linewidth]{fig5_hopf.png}
-\caption{Model~3 with delayed avoidance ($k=-2$, $m=4$, $c=0$, $b=0$, $1.2\ppms$ per exit). (a) Hopf bifurcation in the lag:
-extremes of the cycle from a small and a large start; solid/dashed line, the stable/unstable even split. (b) Limit cycle at
-$\tau=10$\,s in the plane of true and perceived density difference, approached from inside and outside (black: the cycle; dots: starting points; open point: the even split). (c) The same cycle in time.}
+\includegraphics[width=0.88\linewidth]{fig05_lagged_avoidance.png}
+\caption{Model~3 with a perception lag ($m=4$, $c=0$, $b=0$, $1.2\ppms$ per exit). (a) Stability of the even split: Hopf curve
+and pitchfork line from the eigenvalues; dashed box, the assumed range. (b) Hopf bifurcation in the lag at $k=-2$:
+extremes of the cycle from a small and a large start; solid/dashed line, the stable/unstable even split. (c) Limit cycle at
+$\tau=10$\,s in the plane of true and perceived density difference, approached from inside and outside (black: the cycle; dots: starting points; open point: the even split). (d) The same cycle in time.}
 \label{fig:hopf}
 \end{figure}
 
-\textbf{Interpretation.} Both instabilities are about information, not width: following the crowd concentrates it, and
-out-of-date information makes avoidance overshoot. Without forcing we found only fixed points and this one limit cycle; real
-arrivals come in pulses, which Model~4 adds.
-\FloatBarrier
+Both instabilities come from how people use information. Herding sends more people to the busier exit, and avoidance
+based on a late reading over-corrects.
 
 % ------------------------------------------------------------------ 5
 \section{Model 4: pulsed arrivals and chaos}\label{sec:m4}
 
-Arrivals now pulse with period $T_h$. The forcing meets the model's own 25\,s cycle, so two frequencies compete: the response
-can \emph{lock} to the pulses (it repeats every pulse, or every few), drift against them (quasi-periodic), or become chaotic.
-We test for chaos in three ways (Figure~\ref{fig:chaos}), using the oscillating case of Section~\ref{sec:m3} with falls and a slight bias added
-($w=2.2$\,m, which is $1.14\ppms$ per exit; $k=-2$, $\tau=10$\,s, $c=0.85$, $b=0.1$).
+Arrivals now pulse with period $T_h$. The forcing meets the model's own 25\,s cycle, so the response
+can \emph{lock} to the pulses (repeat every pulse, or every few), drift against them (quasi-periodic), or become chaotic.
+We use the oscillating case of Section~\ref{sec:m3} with falls and a slight bias added
+($w=2.2$\,m, which is $1.14\ppms$ per exit; $k=-2$, $\tau=10$\,s, $c=0.85$, $b=0.1$) and test for chaos in five ways (Figure~\ref{fig:chaos}).
+
+\emph{Orbit diagram.} Figure~\ref{fig:chaos}a (top) plots the density difference at each pulse against the pulse period. Where the
+response repeats every pulse there is one point (up to $29.86$\,s) and where it repeats every few pulses a few points; elsewhere
+the points fill a band, which can be quasi-periodic or chaotic. The next test tells these apart.
 
 \emph{Lyapunov exponent.} The largest exponent $\lambda$ is estimated by following two nearby trajectories and renormalising
 their separation~\cite{benettin1980}. The method reproduces the Lorenz value ($0.913$ against $0.906$~\cite{sprott2003}); each
-estimate carries a standard error, and a case counts as chaotic only if $\lambda$ exceeds three standard errors. Scanning the
-period (Figure~\ref{fig:chaos}a,b) gives locking ($\lambda<0$) or quasi-periodicity ($\lambda\approx0$) almost everywhere.
-Only at 30\,s is $\lambda>0$: $0.077\pm0.004$\,min$^{-1}$, pooled over four starting states. Each of the four passes the test
-on its own. So do runs with a different initial separation and renormalisation interval. Each run covers 2{,}000 pulses, so this is not a transient. The chaotic band is narrower than 0.5\,s and lies at the edge of the range of periods in which the response repeats with every pulse.
+estimate carries a standard error, and a case counts as chaotic only if $\lambda$ exceeds three standard errors.
+Only at 30\,s is $\lambda>0$ (Figure~\ref{fig:chaos}a, bottom): $0.077\pm0.004$\,min$^{-1}$, pooled over four starting states, each of which passes the test
+on its own. The chaotic band is narrower than 0.5\,s and sits where locking to every pulse ends. A coarser scan from 15 to
+300\,s found locking or quasi-periodicity everywhere else (notebook, Section~5).
 
-\emph{Poincar\'e sections.} Sampling the state once per pulse (Figure~\ref{fig:chaos}c) gives a single point when locked, a closed
-curve when quasi-periodic and a thin, folded, broken set at 30\,s.
+\emph{Poincar\'e sections.} Sampling the state once per pulse (Figure~\ref{fig:chaos}b) gives a single point when locked, a closed
+curve when quasi-periodic and a thin, folded, broken set at 30\,s. The chaotic set is thin because the system is strongly dissipative.
+
+\emph{Ensemble over starting states.} One hundred runs started within $10^{-6}$ of each other (Figure~\ref{fig:chaos}c) spread
+apart at the rate $\lambda$ under 30\,s pulses, converge when the response is locked and keep their distance when it is quasi-periodic.
 
 \emph{Prediction horizon.} Figure~\ref{fig:chaos}d measures how long two runs stay within $0.1\ppm$ of each other. Each
 tenfold improvement in the initial measurement buys $26$\,min (95\% interval $24$--$28$), which gives
-$\lambda=\ln10/\text{slope}=0.088$\,min$^{-1}$, 15\% above the first method (about two standard errors).
+$\lambda=\ln10/\text{slope}=0.088$\,min$^{-1}$, 14\% above the renormalisation estimate (about two standard errors of the difference).
 
-\begin{figure}[htbp]
+\begin{figure}[!tbp]
 \centering
-\includegraphics[width=0.9\linewidth]{fig6_chaos_test.png}
-\caption{Chaos tests for Model~4 ($w=2.2$\,m, $\Lambda_0=5$ persons\,s$^{-1}$, $k=-2$, $\tau=10$\,s, $A=0.8$, $c=0.85$, $b=0.1$). (a) Largest Lyapunov exponent
-against pulse period, one run per period. (b) Zoom with $\pm2$ standard errors; the scan run at 30\,s gives $0.096\pm0.017$\,min$^{-1}$, and the value in the text pools four longer runs. (c) Poincar\'e sections, one point per pulse, 1000 pulses.
-(d) Prediction horizon against initial error at 30\,s: time until the scaled states differ by $0.01$, which is $0.1\ppm$ (grey: 24 runs each; red: medians, and the fit to all runs).}
+\includegraphics[width=0.92\linewidth]{fig06_chaos.png}
+\caption{Chaos tests for Model~4 ($w=2.2$\,m, $\Lambda_0=5$ persons\,s$^{-1}$, $k=-2$, $\tau=10$\,s, $A=0.8$, $c=0.85$, $b=0.1$). (a) Top: orbit diagram, 300 pulses per period after a 300-pulse transient; the jump near 28.8\,s is a switch between two mirror-image locked states. Bottom: largest Lyapunov exponent with $\pm2$ standard errors, one run per period; the run at 30\,s gives $0.096\pm0.017$\,min$^{-1}$, and the value in the text pools four longer runs. (b) Poincar\'e sections, one point per pulse, 1000 pulses.
+(c) Spread of 100 runs started within $10^{-6}$ of each other; dashed, the slope expected from $\lambda$. (d) Prediction horizon against initial error at 30\,s: time until the scaled states differ by $0.01$, which is $0.1\ppm$ (grey: 24 runs each; red: medians, and the fit to all runs).}
 \label{fig:chaos}
 \end{figure}
 
-\textbf{Interpretation.} Chaos exists but not where the station operates. We found it only at $k=-2$, twice the strongest avoidance assumed, \emph{and} with pulses that nearly resonate with the 25\,s cycle (short periods were scanned only at this $k$). At train headways ($120$--$300$\,s) the density
-repeats with every train for $k=-1$ and $0$ ($\lambda<0$); at $k=0.5$ the queue keeps growing and $\lambda$ cannot be told from zero (under 1.5 standard errors). Over a peak hour, prediction is limited by not knowing the parameters, not by
-sensitivity to initial conditions, so the design study varies the parameters. Step size and tolerances are simulation parameters and were checked separately (Appendix~\ref{app:num}).
-\FloatBarrier
+Chaos exists in this model, but far from where a station operates: only at $k=-2$, twice the strongest avoidance
+assumed, and only with pulses that nearly resonate with the 25\,s cycle. At train headways of $120$--$300$\,s the response is
+locked to the trains for $k=-1$ and $0$ ($\lambda<0$); at $k=0.5$ the queue keeps growing and $\lambda$ cannot be told from zero.
+Over a peak hour the outcome therefore depends on which state the crowd starts in (Section~\ref{sec:m3}) and on uncertain parameters. Small errors in the start barely matter. Numerical checks are in Appendix~\ref{app:num}.
 
 % ------------------------------------------------------------------ 6
 \section{Design under uncertainty}\label{sec:design}
 
-\textbf{Ensemble.} One scenario is simulated for 30\,min: two exits, $\Lambda_0=5$ persons\,s$^{-1}$, $A=0.8$. Each of 200 draws
+\textbf{Ensemble.} One scenario is simulated for 30\,min: two exits, $\Lambda_0=5$ persons\,s$^{-1}$, $A=0.8$. It is demanding
+on purpose: at $2.5$\,m per exit the peak of every pulse ($1.8\ppms$) is above the nominal onset flow. Each of 200 draws
 samples ten parameters uniformly from the ranges in Table~\ref{tab:par} ($\vd$, $\rmax$, $\rc$, $c$, $\tau_K$, $\tau_q$, $L_z$,
-$b$, $\tau$, $T_h$) and a random start, $\rho_i(0)=(0.20\pm0.01)\,\rmax$. The same draws are reused for every design, so comparisons are paired.
-Because even the sign of $k$ is unknown~\cite{haghani2017}, results are reported for each $k$. Three outcomes are measured over
-the last 10\,min. A draw \emph{exceeds} if either zone passes $\rc$ at any moment. It has a \emph{persistent crush} if a zone
-stays above $\rc$ for a whole headway. \emph{Crush exposure} is the person-minutes spent in a zone above $\rc$.
-Probabilities are over the assumed ranges, not real-world frequencies.
+$b$, $\tau$, $T_h$) and a slightly uneven start. The same draws are reused for every design, so comparisons are paired, and
+results are reported for each $k$, whose sign depends on the setting (Table~\ref{tab:val}). Three outcomes are measured over
+the last 10\,min. A draw is an \emph{exceedance} if either zone passes $\rc$ at any moment, and a \emph{persistent crush} if a zone
+stays above $\rc$ for a whole headway. \emph{Crush exposure} is the person-minutes spent in a zone above $\rc$ (300
+means 30 people above $\rc$ throughout). Probabilities are over the assumed ranges; they are not real-world frequencies.
 
-\textbf{Is width enough?} Wider exits reduce risk, but the width needed depends on behaviour (Figure~\ref{fig:risk}a,b). We call a width \emph{safe} when the upper 95\% confidence bound on the probability of a persistent crush is below 5\%. By
-this test $2.5$\,m per exit is enough if people
-do not herd ($k\le0$), $3.6$\,m is needed for mild herding ($k=0.25$), and no tested width is enough for $k\ge0.5$. Keeping every
-zone below $\rc$ at all times is harder: it needs $2.8$--$3.6$\,m for $k\le0$ and no tested width works with herding. Among the
-sampled parameters, exposure is most sensitive to the bias $|b|$ and the passage speed (rank correlations $+0.44$ and
-$-0.44$ at $k=0.25$), then to $\rc$ ($-0.37$).
+\textbf{Is width enough?} Wider exits reduce risk, but the width needed depends on behaviour (Figure~\ref{fig:risk}a,b). We call a
+width \emph{safe} when the upper 95\% confidence bound on the probability of a persistent crush is below 5\%. By this test
+$2.5$\,m per exit is enough if people do not herd ($k\le0$), $3.6$\,m is needed for mild herding ($k=0.25$), and no tested width is enough for $k\ge0.5$. Network Rail plans
+concourses and passageways for $40$--$50$ persons\,m$^{-1}$\,min$^{-1}$ in normal operation~\cite{networkrail2023}, which is
+$3.0$--$3.75$\,m per exit here: a station sized to that standard has no persistent crush in any draw if people do not herd, but at $3.0$\,m it has them in about half the draws or more for $k\ge0.5$. Exposure is most sensitive
+to the passage speed, the bias $|b|$ and $\rc$ (Figure~\ref{fig:risk}d); with herding the zone depth $L_z$ and the queue's push-in time matter too.
+Of these only $b$ is set by the designer: halving it removes a third of the exposure at $k=0.25$ and makes no useful difference for $k\ge0.5$.
 
-\begin{figure}[htbp]
+\begin{figure}[!tbp]
 \centering
-\includegraphics[width=\linewidth]{fig7_risk_heatmap.png}
+\includegraphics[width=0.92\linewidth]{fig07_risk_maps.png}
 \caption{Risk maps over exit width and herding strength ($\Lambda_0=5$ persons\,s$^{-1}$, $A=0.8$; 200 draws per cell; numbers
 in \%). (a) A zone exceeds $\rc$. (b) Persistent crush. (c) With an entry-flow limiter of $1.2\ppms$: a zone exceeds $\rc$
-\emph{or} the queue grows without bound; all failures in this panel are queue growth. Green: narrowest width that passes the
-5\% test for the outcome of that panel.}
+\emph{or} the queue grows without bound; all failures in this panel are queue growth. Black bars: narrowest width that passes the
+5\% test for the outcome of that panel. (d) Rank correlation of crush exposure with each sampled parameter at $2.5$\,m.}
 \label{fig:risk}
 \end{figure}
 
-\textbf{Interventions.} Six measures were tested at $w=2.5$\,m on the same draws (Figure~\ref{fig:int}):
-\begin{itemize}
-\item \emph{Smoothed arrivals}: $A$ reduced from $0.8$ to $0.3$, so peak arrivals fall from 9 to $6.5$ persons\,s$^{-1}$.
-\item \emph{Signage} that weakens herding by an assumed $\Delta k=-0.5$.
-\item \emph{Fast displays}: perception lag of 2\,s.
-\item \emph{Smoothing with signage}.
-\item \emph{Density-triggered gates}: entry to a zone closes when its measured density passes $4\ppm$ and reopens below $3$
-(switching times located with event detection).
-\item \emph{Entry-flow limiter}: a gateline of fixed capacity in front of each zone, $F_i\le \Jl\,w$ with $\Jl=1.2\ppms$; no sensor.
-\end{itemize}
+\textbf{Interventions.} Figure~\ref{fig:int} scores nine measures at $w=2.5$\,m on the same draws; its caption defines them.
 
-\begin{figure}[htbp]
+\begin{figure}[!tbp]
 \centering
-\includegraphics[width=0.94\linewidth]{fig8_interventions.png}
-\caption{Interventions at $w=2.5$\,m on the same 200 draws. (a) Crush exposure with no intervention (mean, 95\% interval); it falls beyond $k=0.5$ because more people are then held in the queue, which exposure does not count.
-(b) Paired change in exposure (mean and 95\% interval, from resampling the draws); the gate with an ideal sensor removes all exposure, like the limiter, and is not drawn. (c) Mean queueing delay per passenger (log scale, $0.1$\,s added); a lower bound where queues are still growing (no change and smoothing, with herding).}
+\includegraphics[width=0.86\linewidth]{fig08_interventions.png}
+\caption{Interventions at $w=2.5$\,m on the same 200 draws, against herding strength. Smoothing: $A$ from $0.8$ to $0.3$.
+Signage: herding weakened by an assumed $\Delta k=-0.5$. Fast display: a 2\,s lag. Gate: entry to a zone closes above a measured
+$4\ppm$ and reopens below $3$, with a sensor that responds over 5\,s or at once. Fixed even split: a barrier divides arrivals equally
+whatever the crowd prefers. Entry-flow limiter: a gateline of fixed capacity in front of each zone, $F_i\le\Jl\,w$ with
+$\Jl=1.2\ppms$ (that this equals the example demand of Sections~\ref{sec:m12}--\ref{sec:m3} is a coincidence). (a) Mean crush exposure; outlined cells are
+significantly worse than no change (paired 95\% interval, from resampling the draws). (b) Mean queueing delay per passenger; it
+is a lower bound where queues are still growing (+). Exposure with no change falls beyond $k=0.5$ because more people are then
+held in the queue, which exposure does not count.}
 \label{fig:int}
 \end{figure}
 
-\emph{No behavioural measure works for every $k$} (Figure~\ref{fig:int}b). Signage removes most exposure when people herd
-($-262$ of $295$ person-minutes at $k=0.25$) but little when they already avoid; at $k=-1$ it more than doubles the draws that exceed $\rc$ (22 to 50), by pushing avoidance towards the oscillation of Section~\ref{sec:m3}. At $k=1$ signage raises exposure in the zones but cuts queueing from $23{,}000$ to $6{,}300$ person-minutes, which exposure does not count. Fast displays make herding worse ($+41$
-person-minutes at $k=0.25$, interval $33$ to $51$), because they speed up the positive feedback.
+\emph{No behavioural measure works for every $k$.} Signage removes most exposure when people herd
+($-262$ of $295$ person-minutes at $k=0.25$) but little when they already avoid; at $k=-1$ it more than doubles the exceedances
+(22 to 50 draws), by pushing avoidance towards the oscillation of Section~\ref{sec:m3}. Fast displays make herding worse ($+41$
+person-minutes at $k=0.25$, interval $33$ to $50$), because they speed up the positive feedback.
 
-\emph{The smoothing paradox.} Smoothing removes all exposure for $k\le-0.25$ but only a third at $k=0.25$, and its outcome is
-bimodal (Figure~\ref{fig:meter}a): the draws that never exceed $\rc$ rise from 23 to 127, but the draws above $\rc$ for the whole
-10\,min also rise, from 23 to 64 (a stricter test than a persistent crush). Model~2 explains it (Figure~\ref{fig:meter}b). Herding still pushes one exit past its fold.
-Between trains, unsmoothed demand falls far below the recovery threshold ($0.2$ against $0.87\ppms$), so in this draw the crush clears
-after every train. Smoothed demand dips only to $0.7$, where recovery takes longer than the gap between trains (Figure~\ref{fig:surge}b),
-so a crush that forms never clears. Smoothing removes the troughs the crowd needed to recover.
+\emph{Smoothing alone can backfire.} Smoothing removes all exposure for $k\le-0.25$ but only a third at $k=0.25$, where its outcome is
+bimodal (Figure~\ref{fig:meter}a): the draws that never exceed $\rc$ rise from 23 to 127, but the draws crushed throughout
+also rise, from 23 to 64. Model~2 explains it (Figure~\ref{fig:meter}b). Herding still pushes one exit past its fold.
+Between trains, unsmoothed demand falls far below the recovery threshold ($0.2$ against $0.87\ppms$), so the crush clears
+after every train. Smoothed demand dips only to $0.7$, where recovery takes longer than the gap between trains,
+so a crush that forms never clears.
 
-\begin{figure}[htbp]
+\begin{figure}[!tbp]
 \centering
-\includegraphics[width=0.78\linewidth]{fig9_smoothing.png}
-\caption{The smoothing paradox at $k=0.25$, $w=2.5$\,m. (a) Outcome of the 200 draws. (b) One draw: demand per exit (top) and
+\includegraphics[width=0.78\linewidth]{fig09_smoothing.png}
+\caption{Smoothing at $k=0.25$, $w=2.5$\,m. (a) Outcome of the 200 draws. (b) One draw: demand per exit (top) and
 density at the busier exit (bottom) with pulsed arrivals, smoothed arrivals and an entry-flow limiter.}
 \label{fig:meter}
 \end{figure}
 
-\emph{Gates.} With an ideal sensor, density-triggered gates prevent every exceedance. With a sensor that
-responds over 5\,s a zone still overshoots $\rc$ in $81$--$200$ of 200 draws (more than with no gate when $k\le0$): the queue
-released on reopening fills the zone before the sensor reacts, although exposure still falls by $59$--$98\%$. Capping the inflow as well removes every overshoot.
+\emph{Gates need a fast sensor.} With an ideal sensor, density-triggered gates prevent every exceedance for $7$--$20$\,s of delay. With a sensor that
+responds over 5\,s a zone still overshoots $\rc$ in $81$--$200$ of 200 draws: the queue released on reopening fills the zone
+before the sensor reacts, although exposure still falls by $60$--$98\%$.
 
-\emph{Entry-flow limiter.} A fixed-capacity limiter has no such weakness, and
-its effect can be predicted before simulating. Cap entry at $\Jl$ per metre, below the crush-onset flow. Let $\rho_f$ be the free-flow density at which the exit passes
-exactly $\Jl$, $\vd\rho_f\,[1-cS(\rho_f)]=\Jl$. At $\rho_f$ the exit passes at least what can enter, so a zone that starts
-below $\rho_f$ with $K\le S(\rho_f)$ can never rise past it. The limiter prevents a crush; it does not cure one, because $\Jl$ is above the recovery threshold. The queue can stay bounded only if the two exits together pass the mean arrivals:
+\emph{An even split removes the herding risk.} With arrivals divided evenly the outcome no longer depends on $k$: no
+persistent crush in any draw and no queueing, and no sensor is needed. It does nothing about the pulse peaks: 19 of 200 draws still exceed $\rc$ briefly.
+
+\emph{Entry-flow limiter.} The effect of a limiter can be predicted before simulating. $\Jl$ must lie above the
+mean demand per metre (otherwise the queue grows) and below the crush-onset flow:
 \begin{equation}
 \underbrace{\frac{\Lambda_0}{2w}}_{\text{mean demand per metre}}\;<\;\Jl\;<\;\underbrace{J_{\text{onset}}}_{\text{crush-onset flow}}\qquad\text{with}\quad J_{\text{onset}}\ge1.26\ppms
 \end{equation}
-anywhere in the assumed ranges (reached at $\vd-20\%$, $\rc=6\ppm$, $c=0.9$). In scaled form the onset flow is the
-maximum of $G$, which depends only on $c$, $\theta$ and $n$.
+anywhere in the assumed ranges (reached at $\vd-20\%$, $\rc=6\ppm$, $c=0.9$). The right-hand inequality works as follows. Let
+$\rho_f$ be the free-flow density at which the exit passes exactly $\Jl$. At $\rho_f$ the exit passes at least what can enter,
+so a zone that starts below $\rho_f$ with $K\le S(\rho_f)$ can never rise past it. The limiter prevents a crush but does not clear one, because
+$\Jl$ is above the recovery threshold; clearing needs the hold of Section~\ref{sec:m12}.
 
-The ensemble confirms the
-prediction and prices it. With $\Jl=1.2$ no zone exceeded $3.8\ppm$ in 16,200 runs. The failures in Figure~\ref{fig:risk}c are all growing queues: every draw with $w<\Lambda_0/2\Jl=2.1$\,m, and 4\% of draws at $k=1$, $w=2.2$\,m, where strong herding leaves one gateline underused (the left inequality is necessary, not sufficient). The cost is a mean queueing delay of $14$--$22$\,s per passenger
-at $2.5$\,m (Figure~\ref{fig:int}c) and $22$--$28$\,s at $2.2$\,m. Without the limiter the delay is negligible when people avoid crowds, but minutes when they herd, behind a crushed exit.
+In the ensemble no zone exceeded $3.8\ppm$ with $\Jl=1.2$, as the argument requires. The simulations also give the delay and the queue. The
+failures in Figure~\ref{fig:risk}c are all growing queues: every draw with $w<\Lambda_0/2\Jl=2.1$\,m, and 4\% of draws at $k=1$,
+$w=2.2$\,m, where strong herding leaves one gateline underused. At $2.5$\,m the mean queueing delay is $13$--$22$\,s per passenger
+(Figure~\ref{fig:int}b) and the queue peaks at about 180 people (270 at the 95th percentile), which at Network Rail's
+$0.45$\,m$^2$ per waiting person~\cite{networkrail2023} is a holding area of $80$--$120$\,m$^2$.
+Smoothing works well with the limiter: together they keep exposure at zero and cut the delay to
+$1$--$12$\,s and the queue to about 25 people (125 at the 95th percentile).
 
-Two cautions follow from the same inequality. Evacuation design flows ($1.33$--$1.37\ppms$) are \emph{above} the worst-case
-onset flow, so the limiter must be set below them: $\Jl=1.2\ppms$ is $72$ persons\,m$^{-1}$\,min$^{-1}$, between Network
-Rail's disruption and evacuation criteria. And the window is narrow: at $2.2$\,m it is $1.14$--$1.26\ppms$. Restricting entry
-to a crowded station is established practice~\cite{tfl2012}, and guidance already asks that gatelines do not overload
-what lies downstream~\cite{networkrail2023}; the model says how tightly.
-\FloatBarrier
+Two cautions follow from the window. Evacuation design flows ($80$--$82$ persons\,m$^{-1}$\,min$^{-1}$, $1.33$--$1.37\ppms$~\cite{networkrail2023,greenguide}) are above the
+worst-case onset flow and inside the trap in $45$--$50\%$ of the draws (normal-operation flows in at most 6\%), so
+the limiter must be set below them, which conflicts with opening every gate in an emergency. And the window is narrow: at
+Network Rail's 25 persons per minute per ticket gate it is seven gates per $2.5$\,m exit (six pass only the mean demand). Restricting entry
+to a crowded station is established practice~\cite{tfl2012}; the model gives the flow limit to use. Table~\ref{tab:rules} collects the results as design rules.
+
+\begin{table}[H]
+\centering\small
+\caption{Design rules for two exits sharing 5~persons\,s$^{-1}$ in pulses, from the ensemble. Flows per metre of exit scale with $\vd$.}
+\label{tab:rules}
+\begin{tabularx}{\linewidth}{@{}p{2.7cm} p{2.9cm} X p{3.9cm}@{}}
+\toprule
+If people\ldots & Width alone & Measure that works & Cost and failure mode\\
+\midrule
+avoid crowds, exits visible ($k\le0$) & $2.5$\,m per exit (mean demand $60$ per m per min) & smoothing; keep displays current & none; strong avoidance with stale displays oscillates\\
+herd mildly ($k=0.25$) & $3.6$\,m ($42$ per m per min) & signage, an even split, or the limiter & signage effect is assumed; smoothing alone backfires\\
+herd strongly ($k\ge0.5$) & no tested width & an even split (pulse peaks remain), or the limiter at about $70$ per m per min (seven gates per $2.5$\,m exit) with $80$--$120$\,m$^2$ of holding area for the two exits; gates only with an instant sensor & $16$--$22$\,s delay; queue grows if $w<2.1$\,m\\
+are already in a crush & -- & hold entry for about $1.5\,\tau_K$ (15\,s here), readmit below the onset flow & backlog takes minutes; uncapped reopening crushes again\\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 % ------------------------------------------------------------------ 7
 \section{Limitations and conclusion}
 
-\textbf{Limitations.}
+\textbf{Limitations}, and what each one changes.
 \begin{itemize}
-\item Zones are lumped, so density waves and turbulence inside a zone are not represented.
+\item Zones are lumped, so waves and turbulence inside a zone are not represented. Times in seconds scale with $L_z$ and
+$\tau_K$ and are too short by an order of magnitude (Table~\ref{tab:val}); the ordering of the measures does not depend on them.
+\item Falls are deterministic above $\rc$, a density proxy for a force criterion~\cite{liang2024}, so the onset flow
+is a hazard threshold for a pressured crowd. All flows per metre scale with $\vd$.
 \item $c$, $\tau_K$ and $k$ have no direct measurements and were varied; $n$ and $m$ were fixed, and the signage effect $\Delta k$ is assumed.
-\item $\rc$ is a density proxy for what is really a force criterion~\cite{liang2024}.
-\item The limiter moves the wait upstream. The queue must be held where it is safe; the model treats it as one pool and does
-not describe crowding inside it. Beyond the assumed range ($k=2$) the limiter still prevents
+\item The limiter moves the wait upstream, and the model does not describe crowding inside the queue. For herding
+beyond the assumed range ($k=2$) the limiter still prevents
 crushes, but at $2.5$\,m the queue keeps growing in a quarter of draws.
-\item $\vd$ comes from competitive egress through one narrow doorway.
-\item Entry from the queue has no capacity of its own. A queue of 100 people pushes in at $4\ppms$ (at $2.5$\,m), more than an
-exit can pass, which makes the gate result pessimistic. The limiter is the missing cap.
+\item Entry from the queue has no capacity of its own: 100 queued people push in at $4\ppms$, more than an
+exit can pass, which makes the gate result pessimistic.
 \end{itemize}
-The most valuable measurement would be the sign and size of $k$: fit $p_1=\sigma(k\,\Delta\rho+b)$ to CCTV counts of exit choice
-against the density difference between exits.
+The most valuable measurement would be the sign and size of $k$, from fitting $p_1=\sigma(k\,\Delta\rho+b)$ to CCTV counts
+of exit choice against the density difference between the exits.
 
-\textbf{Conclusion.} The four models answer the design question as follows.
-\begin{enumerate}
-\item \emph{Size for surges.} Falls create a crush trap between $0.87$ and $1.72$ persons\,s$^{-1}$ per metre of exit; a one-minute surge can lock in a crush
-that clears only when demand is cut to half the onset flow, and at nominal parameters evacuation design flows lie inside the trap.
-\item \emph{Width alone is not enough.} $2.5$\,m per exit prevents persistent crushes only if people do not herd. No tested
-width does if they herd strongly, because the crush cascades from one exit to the other; even weak herding lets a one-sided crush coexist with the even split.
-\item \emph{Be careful with information and smoothing.} Faster displays amplify herding, delayed information can make strong avoidance
-oscillate, and smoothing arrivals can turn intermittent crushes into continuous ones. Chaos was found only far from
-operating conditions.
-\item \emph{Limit the inflow.} An entry-flow limiter set at $1.2$ persons\,s$^{-1}$ per metre of exit, between the mean demand and the
-lowest crush-onset flow, prevents crushes in the model at $2.5$\,m per exit for every behaviour in the assumed range ($2.2$\,m for $k\le0.75$), for $14$--$28$\,s of queueing per passenger.
-\end{enumerate}
+\textbf{Conclusion.} Falls turn a smooth capacity limit into a crush trap between $0.87$ and $1.72$ persons\,s$^{-1}$ per metre
+of exit at nominal parameters, with an onset close to measured bottleneck capacity: exits must be sized for surges, and a
+crush is harder to clear than to prevent. With two exits, ``how wide'' depends on behaviour that the designer
+does not control. Herding makes a one-sided crush possible far below the instability threshold and a cascade above it, and no
+tested width is safe when people herd strongly. Information measures help in one regime and harm in another, and chaos plays no
+part at operating conditions. The measures that work for every behaviour act on the flow itself: divide arrivals evenly between
+the exits, or limit entry to each exit to a flow between the mean demand and the lowest crush-onset flow, with space to hold
+the queue (Table~\ref{tab:rules}).
 
+\FloatBarrier
 % ------------------------------------------------------------------ references
 \begin{thebibliography}{99}\small
-\bibitem{liang2024} Liang, H., Lee, S., Sun, J., Wong, S.C. (2024). Unraveling the causes of the Seoul Halloween crowd-crush disaster. \emph{PLOS ONE} 19(7), e0306764.
+\bibitem{liang2024} Liang, H., Lee, S., Sun, J., Wong, S.C. (2024). Unraveling the causes of the Seoul Halloween crowd-crush disaster. \emph{PLOS ONE} 19(7), e0306764. \href{https://doi.org/10.1371/journal.pone.0306764}{doi:10.1371/journal.pone.0306764}
 \bibitem{fruin1993} Fruin, J.J. (1993). The causes and prevention of crowd disasters. In: Smith, R.A., Dickie, J.F. (eds), \emph{Engineering for Crowd Safety}. Elsevier, Amsterdam, pp.~99--108.
-\bibitem{helbing2007} Helbing, D., Johansson, A., Al-Abideen, H.Z. (2007). Dynamics of crowd disasters: an empirical study. \emph{Physical Review E} 75, 046109.
-\bibitem{danby1997} Danby, J.M.A. (1997). \emph{Computer Modeling: From Sports to Spaceflight\ldots From Order to Chaos}. Willmann-Bell.
-\bibitem{altshuler2005} Altshuler, E., Ramos, O., N\'u\~nez, Y., Fern\'andez, J., Batista-Leyva, A.J., Noda, C. (2005). Symmetry breaking in escaping ants. \emph{The American Naturalist} 166(6), 643--649.
-\bibitem{garcimartin2015} Garcimart\'in, A., Pastor, J.M., Ferrer, L.M., Ramos, J.J., Mart\'in-G\'omez, C., Zuriguel, I. (2015). Flow and clogging of a sheep herd passing through a bottleneck. \emph{Physical Review E} 91, 022808.
-\bibitem{haghani2017} Haghani, M., Sarvi, M. (2017). Following the crowd or avoiding it? Empirical investigation of imitative behaviour in emergency escape of human crowds. \emph{Animal Behaviour} 124, 47--56.
-\bibitem{ludwig1978} Ludwig, D., Jones, D.D., Holling, C.S. (1978). Qualitative analysis of insect outbreak systems: the spruce budworm and forest. \emph{Journal of Animal Ecology} 47(1), 315--332.
-\bibitem{nicolas2017} Nicolas, A., Bouzat, S., Kuperman, M.N. (2017). Pedestrian flows through a narrow doorway: effect of individual behaviours on the global flow and microscopic dynamics. \emph{Transportation Research Part B} 99, 30--43.
+\bibitem{helbing2007} Helbing, D., Johansson, A., Al-Abideen, H.Z. (2007). Dynamics of crowd disasters: an empirical study. \emph{Physical Review E} 75(4), 046109. \href{https://doi.org/10.1103/PhysRevE.75.046109}{doi:10.1103/PhysRevE.75.046109}
+\bibitem{danby1997} Danby, J.M.A. (1997). \emph{Computer Modeling: From Sports to Spaceflight\ldots From Order to Chaos}. Willmann-Bell, Richmond.
+\bibitem{altshuler2005} Altshuler, E., Ramos, O., N\'u\~nez, Y., Fern\'andez, J., Batista-Leyva, A.J., Noda, C. (2005). Symmetry breaking in escaping ants. \emph{The American Naturalist} 166(6), 643--649. \href{https://doi.org/10.1086/498139}{doi:10.1086/498139}
+\bibitem{garcimartin2015} Garcimart\'in, A., Pastor, J.M., Ferrer, L.M., Ramos, J.J., Mart\'in-G\'omez, C., Zuriguel, I. (2015). Flow and clogging of a sheep herd passing through a bottleneck. \emph{Physical Review E} 91(2), 022808. \href{https://doi.org/10.1103/PhysRevE.91.022808}{doi:10.1103/PhysRevE.91.022808}
+\bibitem{haghani2017} Haghani, M., Sarvi, M. (2017). Following the crowd or avoiding it? Empirical investigation of imitative behaviour in emergency escape of human crowds. \emph{Animal Behaviour} 124, 47--56. \href{https://doi.org/10.1016/j.anbehav.2016.11.024}{doi:10.1016/j.anbehav.2016.11.024}
+\bibitem{ludwig1978} Ludwig, D., Jones, D.D., Holling, C.S. (1978). Qualitative analysis of insect outbreak systems: the spruce budworm and forest. \emph{Journal of Animal Ecology} 47(1), 315--332. \href{https://doi.org/10.2307/3939}{doi:10.2307/3939}
+\bibitem{nicolas2017} Nicolas, A., Bouzat, S., Kuperman, M.N. (2017). Pedestrian flows through a narrow doorway: effect of individual behaviours on the global flow and microscopic dynamics. \emph{Transportation Research Part B} 99, 30--43. \href{https://doi.org/10.1016/j.trb.2017.01.008}{doi:10.1016/j.trb.2017.01.008}
 \bibitem{strogatz} Strogatz, S.H. (2024). \emph{Nonlinear Dynamics and Chaos}, 3rd edition. CRC Press, Boca Raton.
-\bibitem{networkrail2023} Network Rail (2023). \emph{Station Capacity Planning}. Design Manual NR/GN/CIV/100/03, version 2.0, December 2023.
+\bibitem{seyfried2009} Seyfried, A., Passon, O., Steffen, B., Boltes, M., Rupprecht, T., Klingsch, W. (2009). New insights into pedestrian flow through bottlenecks. \emph{Transportation Science} 43(3), 395--406. \href{https://doi.org/10.1287/trsc.1090.0263}{doi:10.1287/trsc.1090.0263}
+\bibitem{haghani2016} Haghani, M., Sarvi, M., Shahhoseini, Z., Boltes, M. (2016). How simple hypothetical-choice experiments can be utilized to learn humans' navigational escape decisions in emergencies. \emph{PLoS ONE} 11(11), e0166908. \href{https://doi.org/10.1371/journal.pone.0166908}{doi:10.1371/journal.pone.0166908}
+\bibitem{benettin1980} Benettin, G., Galgani, L., Giorgilli, A., Strelcyn, J.-M. (1980). Lyapunov characteristic exponents for smooth dynamical systems and for Hamiltonian systems; a method for computing all of them. Part 1: theory. \emph{Meccanica} 15, 9--20. \href{https://doi.org/10.1007/BF02128236}{doi:10.1007/BF02128236}
+\bibitem{sprott2003} Sprott, J.C. (2003). \emph{Chaos and Time-Series Analysis}. Oxford University Press, Oxford.
+\bibitem{networkrail2023} Network Rail (2023). \emph{Station Capacity Planning}. Design Manual NR/GN/CIV/100/03, version 2.0, December 2023. \url{https://www.networkrail.co.uk/wp-content/uploads/2023/12/NR-GN-CIV-100-03-Station-Capacity-Planning-guidance.pdf}
 \bibitem{greenguide} Sports Grounds Safety Authority (2018). \emph{Guide to Safety at Sports Grounds} (Green Guide), 6th edition. SGSA, London.
-\bibitem{benettin1980} Benettin, G., Galgani, L., Giorgilli, A., Strelcyn, J.-M. (1980). Lyapunov characteristic exponents for smooth dynamical systems and for Hamiltonian systems; a method for computing all of them. Parts 1 and 2. \emph{Meccanica} 15, 9--30.
-\bibitem{sprott2003} Sprott, J.C. (2003). \emph{Chaos and Time-Series Analysis}. Oxford University Press.
-\bibitem{tfl2012} London Underground (2012). \emph{Station Planning Standards and Guidelines}, 2012 edition. Transport for London.
+\bibitem{tfl2012} London Underground (2012). \emph{Station Planning Standards and Guidelines}, 2012 edition. Transport for London, London.
+\bibitem{mathematica} Wolfram Research, Inc. (2025). \emph{Mathematica}, version 15.0. Champaign, Illinois.
 \end{thebibliography}
 
 % ------------------------------------------------------------------ appendices
 \appendix
-\section{Calibration of the exit-flow law}\label{app:cal}
+\section{Calibration and the Hopf threshold}\label{app:cal}
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.42\linewidth]{fig0_calibration.png}
-\caption{Specific flow against density for the nine runs of Nicolas et al.~\cite{nicolas2017} (flow divided by the
+\includegraphics[height=5.6cm]{figA1_calibration.png}\hspace{0.8cm}
+\includegraphics[height=5.6cm]{figA2_hopf_threshold.png}
+\caption{Left: specific flow against density for the nine runs of Nicolas et al.~\cite{nicolas2017} (flow divided by the
 $0.72$\,m width) with the fit through the origin. The line under-predicts at low density ($-23\%$ at $2.7\ppm$) and
-over-predicts by 8\% at $9.0\ppm$. A saturating fit puts its half-saturation density at $22\ppm$, far outside the data, so its
-curvature cannot be identified.}
+over-predicts by 8\% at $9.0\ppm$; a saturating fit puts its half-saturation density at $22\ppm$, far outside the data, so its
+curvature cannot be identified. Right: smallest $|k|$ that allows a cycle, minimised over the lag, against the number of lag
+stages $m$: the analytic criterion of Section~\ref{sec:m3} and the numerical eigenvalues. A sharper delay (larger $m$) oscillates more easily.}
 \end{figure}
-
-\section{Where the crush trap exists}\label{app:trap}
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.6\linewidth]{fig2_trap_map.png}
-\caption{Demand cut needed to clear a crush, over blockage fraction and crush density ($\rmax=9.5\ppm$, $n=6$). The trap exists for every $c>c^*$; inside
-the assumed range the cut is $7$--$63\%$ (median 28\%).}
-\end{figure}
+\emph{Hopf criterion.} At onset the growth rate of Section~\ref{sec:m3} is $r=i\omega$, and the product $(i\omega+a)(1+i\omega\delta/m)^m$ must equal $-\Gamma$,
+a phase of $180^\circ$. Each of the $m+1$ factors is a first-order lag, which turns the phase by less than $90^\circ$, and the
+gain needed is smallest when they share the $180^\circ$ equally, $\pi/(m+1)$ each. A factor with phase $\phi$ has modulus
+$\sec\phi$ times its value at $\omega=0$, which gives $\Gamma/a>\sec^{m+1}(\pi/(m+1))$.
 
 \section{Numerical checks}\label{app:num}
-All results use Mathematica's adaptive \texttt{NDSolve}. Step size and tolerances are simulation parameters, so we checked that
+All results use Mathematica's adaptive \texttt{NDSolve}~\cite{mathematica}. Step size and tolerances are simulation parameters, so we checked that
 no result depends on them (Table~\ref{tab:num}).
 
 \begin{table}[H]
@@ -602,28 +665,22 @@ $0.01\,T$ & 24.98 & 4.254 & 25.10 & 4.305\\
 \end{table}
 
 \begin{itemize}
-\item RK4 is correct up to $\Delta t=0.25T$, half the shortest timescale. At $\Delta t=T$ it settles on a false uneven steady state instead of the cycle. Euler lengthens and inflates the cycle, and is still 1\% out at $\Delta t=0.01T$.
-\item Re-running three ensemble cells (600 runs) with much tighter tolerances changed no outcome and no exposure by more than $0.01$ person-minutes.
-\item The Lyapunov exponent at 30\,s is $0.077$, $0.084$ and $0.090$ ($\pm0.02$)\,min$^{-1}$ at standard, tighter and looser tolerances (shorter runs than in Section~\ref{sec:m4}).
-\item The code clamps densities, the queue and entry flows at zero (and the limiter is a \texttt{Min}), so the right-hand side has kinks, and long runs occasionally stop early. The chaos scripts therefore integrate one segment at a time,
-check that each reached its end time and retry with an explicit Runge--Kutta method if not; no segment failed.
+\item RK4 is correct up to $\Delta t=0.25T$, half the shortest timescale. At $\Delta t=T$ it settles on a false uneven steady state instead of the cycle. Euler lengthens and inflates the cycle. RK4 at $0.25T$ needs 16 function evaluations per $T$ and matches the reference; Euler at $0.01T$ needs 100 and is still 1\% out.
+\item People are conserved by the solver as well as by the equations: over a 30\,min run, arrivals minus departures minus the change in people held is below $0.002$ persons out of $9{,}000$.
+\item Re-running four ensemble cells (800 runs, one of them with the limiter) with much tighter tolerances changed no outcome and no exposure by more than $0.01$ person-minutes.
+\item The smallest initial difference used in the horizon test, $10^{-9}$, is ten times the solver's relative tolerance, $10^{-10}$.
+\item The Lyapunov exponent at 30\,s is $0.077$, $0.084$ and $0.090$ ($\pm0.02$)\,min$^{-1}$ at standard, tighter and looser tolerances (shorter runs than in Section~\ref{sec:m4}), and it is unchanged with a different initial separation or renormalisation interval. The runs of Section~\ref{sec:m4} each cover 2{,}000 pulses, so the result is not a transient.
+\item The code clamps densities, the queue and entry flows at zero, and the limiter is a \texttt{Min}, so the right-hand side has kinks, and long runs occasionally stop early. The chaos scripts therefore integrate one segment at a time,
+check that each reached its end time and retry with an explicit Runge--Kutta method if not; no segment failed. Gate switching times are located with event detection.
 \end{itemize}
-
-\section{Hopf threshold against the number of lag stages}\label{app:hopf}
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.34\linewidth]{figA_hopf_threshold.png}
-\caption{Smallest $|k|$ that allows a cycle (minimised over the lag) against the number of lag stages $m$: the analytic
-criterion $\Gamma/a=\sec^{m+1}(\pi/(m+1))$ of Section~\ref{sec:m3} and the numerical eigenvalues. A sharper delay (larger $m$) oscillates more easily.}
-\end{figure}
 
 \section{Animation and interactive notebook}\label{app:anim}
 The repository contains two animations and a notebook with three interactive explorers (surge response of Model~2; herding, lag
-and blockage in Model~3; width, herding, pulses and the entry-flow limiter in Model~4). Figure~\ref{fig:anim} shows one frame of the cascade of Figure~\ref{fig:pitch}c and the third explorer.
+and blockage in Model~3; width, herding, pulses and the entry-flow limiter in Model~4). Figure~\ref{fig:anim} shows one frame of the cascade of Figure~\ref{fig:pitch}d and the third explorer. The animations play on the repository's front page: \url{\repo}.
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.72\linewidth]{anim_cascade_still.png}\\[6pt]
-\includegraphics[width=0.66\linewidth]{explorer_still.png}
+\includegraphics[width=0.86\linewidth]{figA3_animation_frame.png}\\[6pt]
+\includegraphics[width=0.8\linewidth]{figA4_explorer.png}
 \caption{Top: one frame of \texttt{figures/anim\_cascade.gif}: plan view of the two approach zones coloured by density, the upstream
 queue, and the time series. Bottom: Explorer~3 of the notebook (Model~4 with the entry-flow limiter) at its default settings.}
 \label{fig:anim}

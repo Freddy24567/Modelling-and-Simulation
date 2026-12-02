@@ -1,5 +1,5 @@
 (* ::Package:: *)
-(* Model 4a chaos test (v5).
+(* Chaos tests for Model 4 (pulsed arrivals).
    Largest Lyapunov exponent by the renormalised two-trajectory method (Benettin et al. 1980), validated on Lorenz.
    Every run returns its per-segment local exponents, so lambda comes with a batch-means standard error (10 batches);
    a run is called chaotic only if lambda > 3 SE.
@@ -8,7 +8,7 @@
    Run:  wolframscript -file chaos_lyapunov.wls      (the longest script: tens of minutes on 8 cores)
    Output: results_chaos.txt, chaos_results.m *)
 SetDirectory[DirectoryName[$InputFileName]];
-Get["crowd_v5_core.wl"];
+Get["crowd_core.wl"];
 logf = "results_chaos.txt"; If[FileExistsQ[logf], DeleteFile[logf]];
 say[a__] := Module[{s = OpenAppend[logf]}, WriteString[s, StringJoin[ToString /@ {a}], "\n"]; Close[s]; Print[a]];
 Get["lyap_defs.wl"];
@@ -18,7 +18,7 @@ say["LORENZ lambda (literature 0.906): ", lz["lambda"], " +- ", lz["se"], " (100
 scale = vd rhoMax; perMin = 60/T0;
 SeedRandom[11]; icJ = Table[ic0 + Join[{0}, RandomReal[{-0.05, 0.05}, 2], ConstantArray[0, 6]], {3}];
 LaunchKernels[];
-With[{dir = Directory[]}, ParallelEvaluate[SetDirectory[dir]; Get["crowd_v5_core.wl"]; Get["lyap_defs.wl"]]];
+With[{dir = Directory[]}, ParallelEvaluate[SetDirectory[dir]; Get["crowd_core.wl"]; Get["lyap_defs.wl"]]];
 DistributeDefinitions[icJ, scale];
 fmt[r_] := If[r === $Failed, "FAILED", ToString[NumberForm[r["lambda"], 3]] <> " +- " <> ToString[NumberForm[r["se"], 2]] <> " per T (" <>
      ToString[NumberForm[perMin r["lambda"], 3]] <> " +- " <> ToString[NumberForm[perMin r["se"], 2]] <> " per min)" <> If[r["lambda"] > 3 r["se"], " CHAOTIC", If[r["lambda"] < -3 r["se"], " locked", " ~0"]]];

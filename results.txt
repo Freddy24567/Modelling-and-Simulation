@@ -3,26 +3,48 @@ CAL T0 = L_z/v_d = 4.97512 s (L_z = 2 m); max exit flow v_d rho_max = 3.819 pers
 M1 safe demand Lam/w < v_d rho_c = 2.613 (rho_c = 6.5), 2.814 (rho_c = 7)
 M2 nominal c = 0.85, rho_c = 6.5: fold at rho = 5.17829, onset Lam/w = 1.72142; recovery needs Lam/w < 0.874908 (blocked exit at close packing); cut needed = 0.491753
 M2 trap exists iff c > 4n/(n+1)^2 = 0.489796 (n = 6), independent of rho_c
+M2 in scaled form: trap between mu = 0.229093 and 0.450753 (nominal c, theta)
 M2 basins at Lam/w = 1.2: fraction of the (rho0, K0) square that locks into a crush 0.0908711; with K0 = 0 even rho0 = 0.99 rho_max recovers (max rho0 tested); at rho0 = 0.99 rho_max a crush needs K0 >= 0.585
 M2 saddle at Lam/w = 1.2: rho = 7.55678, K = 0.711742, queue q = 0.0602802 (so the q0 = 0 slice passes close to it)
 M1 fixed point at Lam/w = 1.2 (c = 0): rho* = 2.98507, q* = 0.0000300118; eigenvalues (per T) {-1.0255, -0.970188, -0.497512} -> stable node
 M2 fixed points at Lam/w = 1.2 (c = 0.85): free flow rho = 3.01006, eigenvalues {-1.0511, -0.981847, -0.451992} (stable node); saddle rho = 7.55678, eigenvalues {-1.86701, -0.678134, 0.213846} (one positive); fold where G'(u) = 0, i.e. det J = 0; recovery threshold v_d rho_max (1 - c S(1)) = 0.874908
+M2 timescales at Lam/w = 1.2: the saddle's unstable direction grows e-fold in 23.2649 s (doubles in 16.126 s); the node's slowest mode decays in 11.0071 s
+M1 Jacobian at the fixed point (u* = mu): trace =             8           8 2
+bq + 7 bq mu  + (-1 + mu )
+---------------------------
+                  8
+       bq (-1 + mu ), determinant =       8
+1 - mu
+-------
+  bq -> stable for every 0 < mu < 1
+M2 cusp: the folds meet at c* = 0.489796, Lam/w = 1.9733; for c < 0.707796 the crushed state is a steady state below close packing (bounded queue); for larger c the zone packs and the queue grows. At c = 0.6: crush forms at 1.86233, clears at 1.70846, crushed steady density 8.49979 or more
+M2 phase portrait (queue in balance) at Lam/w = 0.6: fixed points rho = {1.49272}; share of the (rho, K) plane that ends in a crush = 0; a start at 0.99 rho_max with K = 0 ends at rho = 1.49272
+M2 phase portrait (queue in balance) at Lam/w = 1.2: fixed points rho = {3.01006, 7.55678}; share of the (rho, K) plane that ends in a crush = 0.116863; a start at 0.99 rho_max with K = 0 ends at rho = 3.01006
+M2 phase portrait (queue in balance) at Lam/w = 1.9: fixed points rho = {}; share of the (rho, K) plane that ends in a crush = 1; a start at 0.99 rho_max with K = 0 ends at rho = 9.5
 M2 trap in assumed box: fraction 1., relative demand cut needed: min 0.0707483 median 0.275232 max 0.626161
 M2 surge at base 1.2: 30 s surge final rho = 3.01006; 60 s surge final rho = 9.4727
 M2 recovery: cut to 0.9 -> crush clears never (within 1 h)
 M2 recovery: cut to 0.8 -> crush clears 1040. s after the cut
 M2 recovery: cut to 0.6 -> crush clears 328. s after the cut
-M3a c = 0: rho* = 2.98507, kappa_c analytic = 3.18492, numeric = 3.18492, k_c = 0.335255 m^2 per person
-M3a c = 0.85: rho* = 3.01006, kappa_c analytic = 3.00169, numeric = 3.00169, k_c = 0.315967 m^2 per person
+M2 recovery by holding entry for 15 s at 5 min, then admitting at most 1.5 persons m^-1 s^-1 (arrivals stay at 1.2): density below rho_c 7 s after the hold starts; backlog cleared 6.28 min after; peak queue 108 persons per metre of exit; highest density after 6 min 3.98
+M2 recovery by holding entry for 30 s at 5 min, then admitting at most 1.5 persons m^-1 s^-1 (arrivals stay at 1.2): density below rho_c 7 s after the hold starts; backlog cleared 7.54 min after; peak queue 126 persons per metre of exit; highest density after 6 min 3.87
+M2 recovery by holding entry for 15 s at 5 min, then admitting at most 100. persons m^-1 s^-1 (arrivals stay at 1.2): density below rho_c 7 s after the hold starts; backlog cleared never (1 h) after; peak queue 1145 persons per metre of exit; highest density after 6 min 9.5
+M3 herding, c = 0: rho* = 2.98507, kappa_c analytic = 3.18492, numeric = 3.18492, k_c = 0.335255 m^2 per person
+M3 herding, c = 0.85: rho* = 3.01006, kappa_c analytic = 3.00169, numeric = 3.00169, k_c = 0.315967 m^2 per person
 M3 bifurcation type with blockage (c = 0.85, k_c = 0.315967): final densities after 12000 T at k = f k_c: {{0.998, {3.01, 3.01}}, {1.001, {9.5, 9.5}}, {1.003, {9.5, 9.5}}, {1.01, {9.5, 9.5}}} -> just above k_c the even split jumps to both exits crushed (the one-crushed branch is unstable there)
 M3 with blockage (c = 0.85, Lam/w = 1.2 per exit): k = 0 final rho1 = 3.01006; k = 0.5 final rho1, rho2 = 9.47281, 9.47281; exit 1 passes rho_c at 0.787728 min, exit 2 (queue overflow) at 3.95522 min
 M3 uneven branch with falls (c = 0.85), analytic: unstable from k_c = 0.315967 back to a turning point at k = 0.024 (0.08 k_c), {rho1, rho2} = {8.06, 3.34}; it passes Model 2's saddle beside the node, {rho1, rho2} = {7.56, 3.01}, at k = 0.038 -> subcritical pitchfork; unstable points at 0.99 and 0.95 k_c: {{3.99, 2.16}, {4.6, 1.81}}
 M3 one-exit-crushed branch with falls: STABLE from k = 0.024 to 0.311 (0.08 to 0.98 k_c), with rho1 = 8.06 to 9.37 and rho2 = 3.34 to 3.92; most negative max Re(eigenvalue) along it -0.311; eigenvalues just past the point where it loses stability: {-17.067, -0.609, -0.487, 0.025 + 0.289 I, 0.025 - 0.289 I}
 M3 one-exit-crushed state, simulated from a nearby start at its steady queue {k/k_c, final {rho1, rho2}, final queue q}: {{0.1, {8.4, 3.52}, 0.16}, {0.3, {8.93, 3.76}, 0.38}, {0.5, {9.14, 3.84}, 0.67}, {0.7, {9.27, 3.89}, 1.07}, {0.9, {9.34, 3.91}, 1.63}, {0.97, {9.36, 3.92}, 1.88}, {1.05, {9.5, 9.5}, 5101.97}}; at 0.97 k_c with the queue 1.5 zone-loads below its steady value 1.93 the run ends at {9.5, 9.5} (the basin shrinks towards the Hopf point; past it both exits crush)
 M3 below k_c with falls {k/k_c, start as a fraction of the unstable imbalance, final densities}: {{0.99, 0.9, {3.01, 3.01}}, {0.99, 1.1, {9.5, 9.5}}, {0.95, 0.9, {3.01, 3.01}}, {0.95, 1.1, {9.5, 9.5}}, {0.9, 0.9, {3.01, 3.01}}, {0.9, 1.1, {9.34, 3.91}}} -> inside the unstable branch the even split recovers; outside it one exit crushes (both near k_c), although k < k_c
-M3a phase plane: k = 0.2 all starts end at {{2.99, 2.99}}; k = 0.6 ends at {{0.21, 5.76}, {5.76, 0.21}}
-M3b Hopf: minimal avoidance |k| (analytic, m+1-stage secant): {{2, 2.68204}, {3, 1.34102}, {4, 0.967357}, {5, 0.794678}, {6, 0.695675}, {7, 0.631615}, {8, 0.586817}, {9, 0.553747}, {10, 0.528342}}; numeric: {{2, 2.68421}, {3, 1.34211}, {4, 0.968421}, {6, 0.7}}
-M3b m = 4, k = -2: lag_H numeric = 0.52889, analytic = 0.52889 -> 2.6313 s
-M3b at the Hopf point: eigenvalue pair +- 3.73037 i per T -> predicted period at onset 8.37976 s; other eigenvalues have real parts <= -0.497512
-M3b limit cycle (lag 10 s): period = 24.9751 s; exit-1 range {0.854752, 5.10885}; second IC range {0.854728, 5.10885}
-M3b Hopf diagram (k = -2, m = 4, c = 0): amplitude (max - min rho1) at lag 3, 4, 6, 10 s = {0.98, 1.93, 3.05, 4.25}; lags where small and large starts disagree (coexisting states, i.e. subcritical): none (supercritical)
+M3 start ensemble with falls (200 random starts, Lam/w = 1.2 per exit) at k = 0 (0. k_c): even split 193, one exit crushed 0, both crushed 7; 95% intervals (%) {93, 98}, {0, 2}, {2, 7}; runs that stopped early: 0
+M3 start ensemble with falls (200 random starts, Lam/w = 1.2 per exit) at k = 0.1 (0.32 k_c): even split 97, one exit crushed 96, both crushed 7; 95% intervals (%) {42, 55}, {41, 55}, {2, 7}; runs that stopped early: 0
+M3 start ensemble with falls (200 random starts, Lam/w = 1.2 per exit) at k = 0.25 (0.79 k_c): even split 68, one exit crushed 127, both crushed 5; 95% intervals (%) {28, 41}, {57, 70}, {1, 6}; runs that stopped early: 0
+M3 start ensemble with falls (200 random starts, Lam/w = 1.2 per exit) at k = 0.3 (0.95 k_c): even split 51, one exit crushed 0, both crushed 149; 95% intervals (%) {20, 32}, {0, 2}, {68, 80}; runs that stopped early: 0
+M3 herding, phase plane: k = 0.2 all starts end at {{2.99, 2.99}}; k = 0.6 ends at {{0.21, 5.76}, {5.76, 0.21}}
+M3 lag, Hopf: minimal avoidance |k| (analytic, m+1-stage secant): {{2, 2.68204}, {3, 1.34102}, {4, 0.967357}, {5, 0.794678}, {6, 0.695675}, {7, 0.631615}, {8, 0.586817}, {9, 0.553747}, {10, 0.528342}}; numeric: {{2, 2.68421}, {3, 1.34211}, {4, 0.968421}, {6, 0.7}}
+M3 lag, m = 4, k = -2: lag_H numeric = 0.52889, analytic = 0.52889 -> 2.6313 s
+M3 lag, at the Hopf point: eigenvalue pair +- 3.73037 i per T -> predicted period at onset 8.37976 s; other eigenvalues have real parts <= -0.497512
+M3 lag, limit cycle (lag 10 s): period = 24.9751 s; exit-1 range {0.854752, 5.10885}; second IC range {0.854728, 5.10885}
+M3 lag, Hopf diagram (k = -2, m = 4, c = 0): amplitude (max - min rho1) at lag 3, 4, 6, 10 s = {0.98, 1.93, 3.05, 4.25}; lags where small and large starts disagree (coexisting states, i.e. subcritical): none (supercritical)
+M3 regime map (c = 0, m = 4): weakest avoidance that oscillates, |k| = 0.967361 at lag 20. s; inside the assumed lag range 8-15 s the Hopf curve lies at k = -1.113 to -0.979; pitchfork at k_c = 0.335255

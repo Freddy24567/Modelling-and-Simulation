@@ -1,12 +1,12 @@
 (* ::Package:: *)
-(* Model 4b interventions at a FIXED width (w = 2.5 m), across all herding strengths k, paired on the same 200 draws.
-   Output: figures/fig8_interventions.png, fig9_smoothing.png, results_int.txt, int_results.m *)
+(* Interventions at a FIXED width (w = 2.5 m), across all herding strengths k, paired on the same 200 draws (Model 4).
+   Output: figures/fig08_interventions.png, fig09_smoothing.png, results_int.txt, int_results.m *)
 SetDirectory[DirectoryName[$InputFileName]];
-Get["crowd_v5_core.wl"]; Get["ens_defs.wl"];
+Get["crowd_core.wl"]; Get["ens_defs.wl"];
 LaunchKernels[];
-With[{dir = Directory[]}, ParallelEvaluate[SetDirectory[dir]; Get["crowd_v5_core.wl"]; Get["ens_defs.wl"]]];
+With[{dir = Directory[]}, ParallelEvaluate[SetDirectory[dir]; Get["crowd_core.wl"]; Get["ens_defs.wl"]]];
 log = OpenWrite["results_int.txt"];
-say[args__] := Module[{t = StringReplace[StringJoin[ToString /@ {args}], {"\[CapitalDelta]" -> "d", "\[Minus]" -> "-", "\[Rho]" -> "rho"}]}, WriteString[log, t, "\n"]; Print[t]];
+say[args__] := Module[{t = StringReplace[StringJoin[ToString /@ {args}], {"\[CapitalDelta]" -> "d", "\[Minus]" -> "-", "\[Rho]" -> "rho", "\[Hyphen]" -> "-"}]}, WriteString[log, t, "\n"]; Print[t]];
 style = {Frame -> True, FrameStyle -> Directive[Black, 12], LabelStyle -> Directive[Black, 12]};
 pStr[p_] := If[p < 10^-4, "p < 1e-4", "p = " <> ToString[NumberForm[N[p], 2]]];
 SeedRandom[2026]; nD = 200; Ds = Table[draw[], {nD}];
@@ -15,17 +15,25 @@ wI = 2.5; ks = Range[-1, 1, 0.25];
 gateRho = {4, 3};   (* persons m^-2: entry gate closes above 4, reopens below 3 (design choice, well below the fold) *)
 capDes = 1.2;       (* persons per second per metre of exit width: entry-flow limiter (an upstream gateline sized to the exit) *)
 say["INT scenario: as the ensemble grid, two exits of w = ", wI, " m each, 200 draws, common random numbers; every option is run on the same draws"];
-say["INT options: smoothing = pulse amplitude A 0.8 -> 0.3 (peak arrivals 9 -> 6.5 persons/s, same mean 5); signage = herding strength shifted by dk (ASSUMED effect: -0.5, and -0.25 as a weaker case); display = perception lag 2 s instead of 8-15 s; gate = entry to an exit zone closes when its (sensed) density exceeds 4 persons m^-2 and reopens below 3 (WhenEvent; held people wait in the queue); limiter = entry flow into each exit zone capped at ", capDes, " persons per second per metre of exit width (an upstream gateline sized to the exit)"];
+say["INT options: smoothing = pulse amplitude A 0.8 -> 0.3 (peak arrivals 9 -> 6.5 persons/s, same mean 5); signage = herding strength shifted by dk (ASSUMED effect: -0.5, and -0.25 as a weaker case); display = perception lag 2 s instead of 8-15 s; gate = entry to an exit zone closes when its (sensed) density exceeds 4 persons m^-2 and reopens below 3 (WhenEvent; held people wait in the queue); limiter = entry flow into each exit zone capped at ", capDes, " persons per second per metre of exit width (an upstream gateline sized to the exit); smoothing + limiter = both; fixed even split = arrivals are divided equally between the exits by a barrier (k = 0 and b = 0 for every draw, whatever the crowd prefers); bias halved = the layout bias b of every draw is halved"];
 
 (* ===== interventions: option = {name, k shift, A, lag, gate, cap} ===== *)
 opts = {{"no change", 0, 0.8, None, None, None}, {"smoothed arrivals", 0, 0.3, None, None, None}, {"signage \[CapitalDelta]k = \[Minus]0.5", -0.5, 0.8, None, None, None},
    {"signage \[CapitalDelta]k = \[Minus]0.25", -0.25, 0.8, None, None, None}, {"fast display (2 s lag)", 0, 0.8, 2, None, None},
    {"smoothing + signage \[CapitalDelta]k = \[Minus]0.5", -0.5, 0.3, None, None, None}, {"smoothing + signage \[CapitalDelta]k = \[Minus]0.25", -0.25, 0.3, None, None, None},
-   {"density-triggered gate (ideal sensor)", 0, 0.8, None, gateRho, None}, {"gate with 5 s sensor lag", 0, 0.8, None, Append[gateRho, 5], None},
-   {"entry-flow limiter", 0, 0.8, None, None, capDes}};
+   {"density\[Hyphen]triggered gate (ideal sensor)", 0, 0.8, None, gateRho, None}, {"gate with 5 s sensor lag", 0, 0.8, None, Append[gateRho, 5], None},
+   {"entry\[Hyphen]flow limiter", 0, 0.8, None, None, capDes},
+   {"smoothing + limiter", 0, 0.3, None, None, capDes},
+   {"fixed even split (barrier; k = 0, b = 0 whatever the crowd prefers)", 0, 0.8, None, None, None, "split"},
+   {"bias halved (more even layout)", 0, 0.8, None, None, None, "halfBias"}};
 names = opts[[All, 1]];
-short = {"no change", "smoothing", "signage", "signage (weak)", "fast display", "smoothing + signage", "smoothing + weak signage", "ideal gate", "gate, 5 s sensor lag", "entry-flow limiter"};   (* legend labels *)
-res = Table[Table[ParallelTable[runOne[Ds[[i]], wI, k + o[[2]], o[[3]], o[[4]], 5, o[[5]], o[[6]]], {i, nD}], {o, opts}], {k, ks}];
+short = {"no change", "smoothing", "signage", "signage (weak)", "fast display", "smoothing + signage", "smoothing + weak signage", "gate, ideal sensor", "gate, 5 s sensor lag", "entry\[Hyphen]flow limiter", "smoothing + limiter", "fixed even split", "bias halved"};   (* row labels *)
+(* an option may carry a seventh element: "split" forces an even split (k = 0, b = 0), "halfBias" halves the bias b of every draw *)
+runOpt[d_, k_, o_] := Module[{dd = d, kk = k + o[[2]], mod = If[Length[o] >= 7, o[[7]], None]},
+   Which[mod === "split", dd = Join[d, <|"b" -> 0|>]; kk = 0, mod === "halfBias", dd = Join[d, <|"b" -> d["b"]/2|>]];
+   runOne[dd, wI, kk, o[[3]], o[[4]], 5, o[[5]], o[[6]]]];
+DistributeDefinitions[runOpt, wI];
+res = Table[Table[ParallelTable[runOpt[Ds[[i]], k, o], {i, nD}], {o, opts}], {k, ks}];
 nFail = Count[Flatten[res], $Failed]; say["INT integration failures: ", nFail];
 (* keep draws that succeeded under every option for that k *)
 res = Table[Module[{ok = Flatten[Position[Transpose[res[[a]]], {__Association}, {1}]]}, #[[ok]] & /@ res[[a]]], {a, Length[ks]}];
@@ -42,7 +50,16 @@ Do[say["INT k = ", ks[[a]], " (n = ", Length[res[[a, 1]]], "): baseline zone per
    " | exceeds rho_c: ", Table[names[[j]] -> Count[res[[a, j]][[All, Key["anyCrush"]]], True], {j, Length[opts]}]], {a, Length[ks]}];
 (* mean queueing delay per passenger: queue person-minutes over the 10-min window / passengers arriving in it (5 persons/s x 600 s) *)
 delayS = 60 qmeans/(5 600.);
-say["DELAY mean queueing delay per passenger (s) by k: ", Table[names[[j]] -> Round[delayS[[All, j]], 0.1], {j, {1, 2, 6, 8, 9, 10}}]];
+say["DELAY mean queueing delay per passenger (s) by k: ", Table[names[[j]] -> Round[delayS[[All, j]], 0.1], {j, {1, 2, 3, 5, 6, 8, 9, 10, 11, 12, 13}}]];
+overN = Table[Count[res[[a, j]][[All, Key["overload"]]], True], {a, Length[ks]}, {j, Length[opts]}];
+anyN = Table[Count[res[[a, j]][[All, Key["anyCrush"]]], True], {a, Length[ks]}, {j, Length[opts]}];
+(* the queue the limiter creates: largest number of people waiting (both exits together), and the holding area at 0.45 m^2 per person (Network Rail run-off density) *)
+Do[Module[{qp = Table[res[[a, j]][[All, Key["qPeak"]]], {a, Length[ks]}]},
+   say["QUEUE ", names[[j]], ": peak queue in persons by k {median, 95th percentile, largest}: ", Table[Round[{Median[qp[[a]]], Quantile[qp[[a]], 0.95], Max[qp[[a]]]}], {a, Length[ks]}],
+    "; over all k: median ", Round[Median[Flatten[qp]]], ", 95th percentile ", Round[Quantile[Flatten[qp], 0.95]], " persons, i.e. ", Round[0.45 Median[Flatten[qp]]], " and ", Round[0.45 Quantile[Flatten[qp], 0.95]], " m^2 of holding area for both exits",
+    "; Spearman correlation of the peak queue with the headway at k = 0: ", Round[SpearmanRho[#["per"] & /@ Ds[[;; Length[qp[[5]]]]], qp[[5]]], 0.01]]], {j, {10, 11}}];
+Do[say["OPTION ", names[[j]], ": mean zone exposure by k ", Round[means[[All, j]], 0.1], "; draws exceeding rho_c by k ", anyN[[All, j]], "; persistent crushes by k ", Table[Count[res[[a, j]][[All, Key["persistent"]]], True], {a, Length[ks]}],
+   "; overloaded draws by k ", overN[[All, j]], "; highest zone density ", Round[Max[Table[Max[res[[a, j]][[All, Key["rhoPeak"]]]], {a, Length[ks]}]], 0.01]], {j, {11, 12, 13}}];
 Do[say["CLOSED-LOOP ", names[[j]], ": draws exceeding rho_c by k ", Table[Count[res[[a, j]][[All, Key["anyCrush"]]], True], {a, Length[ks]}],
    "; highest zone density over all draws and k ", Round[Max[Table[Max[res[[a, j]][[All, Key["rhoPeak"]]]], {a, Length[ks]}]], 0.01],
    "; overloaded draws (queue still growing) by k ", Table[Count[res[[a, j]][[All, Key["overload"]]], True], {a, Length[ks]}]], {j, {8, 9, 10}}];
@@ -50,7 +67,9 @@ say["CLOSED-LOOP reference, no change: draws exceeding rho_c by k ", Table[Count
 (* crush-onset flow (fold) of each draw, to compare with the limiter *)
 onsetF = Table[Module[{d = Ds[[i]], th}, th = d["rc"]/d["rmax"]; d["f"] vd d["rmax"] Max[Table[y (1 - d["c"] y^6/(y^6 + th^6)), {y, 0, 1, 0.001}]]], {i, nD}];
 (* where do design flows sit relative to each draw's crush trap? recovery flow = what the fully blocked exit passes at close packing *)
-recF = Table[Module[{d = Ds[[i]], th}, th = d["rc"]/d["rmax"]; d["f"] vd d["rmax"] (1 - d["c"]/(1 + th^6))], {i, nD}];
+recF = Table[Module[{d = Ds[[i]], th, gg, iMax}, th = d["rc"]/d["rmax"]; gg = Table[y (1 - d["c"] y^6/(y^6 + th^6)), {y, 0, 1, 0.001}]; iMax = First[Ordering[gg, -1]];
+    d["f"] vd d["rmax"] Min[gg[[iMax ;;]]]], {i, nD}];   (* smallest flow the exit passes anywhere above the fold, up to close packing *)
+say["TRAP crushed state: in ", Count[Ds, d_ /; Module[{th = d["rc"]/d["rmax"], gg}, gg = Table[y (1 - d["c"] y^6/(y^6 + th^6)), {y, 0, 1, 0.001}]; Min[gg[[First[Ordering[gg, -1]] ;;]]] < Last[gg] - 10^-9]], " of the ", nD, " draws the crushed state is a steady state below close packing (bounded queue); in the others the zone packs and the queue grows"];
 Do[say["TRAP design flow ", fl[[1]], " (", fl[[2]], " persons m^-1 s^-1): of the ", nD, " draws, below the trap (a crush clears) ", Count[recF, r_ /; fl[[2]] < r], ", inside the trap ", Count[Transpose[{recF, onsetF}], {r_, o_} /; r <= fl[[2]] < o],
    ", above the onset flow ", Count[onsetF, o_ /; fl[[2]] >= o]], {fl, {{"normal operation, 40 per m per min", 40/60.}, {"normal operation, 50 per m per min", 50/60.}, {"disruption, 65 per m per min", 65/60.}, {"evacuation, 80 per m per min", 80/60.}, {"Green Guide, 82 per m per min", 82/60.}}}];
 say["TRAP ranges over the draws: recovery flow ", Round[MinMax[recF], 0.01], " (median ", Round[Median[recF], 0.01], "), onset flow ", Round[MinMax[onsetF], 0.01], " (median ", Round[Median[onsetF], 0.01], ")"];
@@ -83,30 +102,10 @@ Module[{am1 = 1, b0, s5}, b0 = res[[am1, 1]][[All, Key["anyCrush"]]]; s5 = res[[
    "; change in zone exposure ", Round[diffs[[am1, 2]], 0.1], " (not significant); |k| = 1.5 exceeds the m = 4 Hopf threshold 0.97 of Model 3 (c = 0)"]];
 say["ROBUST caveat: the signage effect dk is assumed, not measured; combining two assumed effects helps almost by construction, so the dk = -0.25 rows show how the ranking depends on it"];
 
-(* ===== Fig 8: paired change in exposure vs k ===== *)
-sel = {2, 3, 5, 6, 9, 10};   (* options drawn in (b): smoothing, signage, display, smoothing + signage, lagged gate, limiter (the ideal gate removes all exposure, like the limiter, and is not drawn) *)
-cols = {RGBColor[0.76, 0.25, 0.05], RGBColor[0.2, 0.55, 0.3], RGBColor[0.2, 0.45, 0.75], RGBColor[0.45, 0.25, 0.55], Gray, Black};
-dashes = {{}, {}, {}, {}, {Dashed}, {}};
-SeedRandom[8];
-ciMean[v_] := Module[{bs = Table[Mean[RandomChoice[v, Length[v]]], {2000}], m = Mean[v], q}, q = Quantile[bs, {0.025, 0.975}]; Around[m, {m - q[[1]], q[[2]] - m}]];
-fig8a = ListPlot[Transpose[{ks, Table[ciMean[ex[res[[a, 1]]]], {a, Length[ks]}]}], Joined -> True, PlotMarkers -> {Automatic, 8}, PlotStyle -> {Thick, Black}, IntervalMarkers -> "Bars",
-   Evaluate[style], ImageSize -> 230, AspectRatio -> 0.8, PlotRange -> {{-1.1, 1.1}, {0, All}},
-   FrameLabel -> {"k (m\.b2 per person)", "crush exposure (person-min)"},
-   PlotLabel -> "(a) no intervention"];
-fig8b = Show[ListPlot[Table[Transpose[{ks, diffs[[All, j - 1, 1]]}], {j, sel}], Joined -> True, PlotMarkers -> {Automatic, 7},
-     PlotStyle -> MapThread[Join[{Thick, #1}, #2] &, {cols, dashes}], PlotLegends -> Placed[short[[sel]], Below]],
-    ListPlot[Table[Transpose[{ks, Table[Around[diffs[[a, j - 1, 1]], {diffs[[a, j - 1, 1]] - diffs[[a, j - 1, 2, 1]], diffs[[a, j - 1, 2, 2]] - diffs[[a, j - 1, 1]]}], {a, Length[ks]}]}], {j, sel}],
-     PlotStyle -> cols, IntervalMarkers -> "Bars"],
-    Graphics[{Gray, Line[{{-1.1, 0}, {1.1, 0}}]}],
-    Evaluate[style], ImageSize -> 250, AspectRatio -> 0.8, PlotRange -> {{-1.1, 1.1}, All},
-    FrameLabel -> {"herding strength k (m\.b2 per person)", "change in exposure (person-min)"},
-    PlotLabel -> "(b) paired change (95% CI)"];
-selC = {1, 2, 6, 10}; colsC = {GrayLevel[0.6], cols[[1]], cols[[4]], Black};
-fig8c = ListLogPlot[Table[Transpose[{ks, 0.1 + delayS[[All, j]]}], {j, selC}], Joined -> True, PlotMarkers -> {Automatic, 7},
-   PlotStyle -> MapThread[{Thick, #1, #2} &, {colsC, {Dashed, Dashing[{}], Dashing[{}], Dashing[{}]}}], PlotLegends -> Placed[short[[selC]], Below],
-   Evaluate[style], ImageSize -> 235, AspectRatio -> 0.8, PlotRange -> {{-1.1, 1.1}, All},
-   FrameLabel -> {"k (m\.b2 per person)", "delay (s per passenger)"}, PlotLabel -> "(c) queueing delay"];
-Export["figures/fig8_interventions.png", Grid[{{fig8a, fig8b, fig8c}}, Spacings -> 1.5, Alignment -> Top], ImageResolution -> 150];
+(* ===== Fig 8: scorecard, every option against every k (drawing code shared with replot_fig8.wls) ===== *)
+nOpt = Length[opts];
+Get["fig8_plot.wl"];
+say["FIG8 rows: ", short[[rows]], "; outlined cells (significantly worse than no change): ", Table[short[[j]] -> Pick[ks, worse[[All, j]]], {j, rows}]];
 
 (* ===== Fig 9: the smoothing paradox at k = 0.25 ===== *)
 a25 = Position[ks, 0.25][[1, 1]];
@@ -134,15 +133,15 @@ Module[{base = res[[a25, 1]], met = res[[a25, 2]], cat, cb, cm, flip, i0, d, run
        Graphics[{Opacity[0.15], RGBColor[0.76, 0.25, 0.05], Rectangle[{0, rec}, {30, on}], Opacity[1], Black,
          Text[Style["shaded: crush trap of this draw", 10], {0.5, 2.2}, {-1, 0}]}],
        Evaluate[style], ImageSize -> 370, AspectRatio -> 0.32, FrameLabel -> {None, "demand per exit\n(persons m\:207b\.b9 s\:207b\.b9)"},
-       PlotLabel -> "(b) deep troughs clear a crush; shallow dips do not"],
+       PlotLabel -> "(b) one draw: demand per exit, and density"],
       ListLinePlot[{rb[[1]], rmt[[1]], rg[[1]]}, PlotStyle -> {{Thick, Gray}, {Thick, RGBColor[0.76, 0.25, 0.05]}, {Black}}, PlotRange -> {{0, 30}, {0, 10}},
-       PlotLegends -> Placed[{"pulsed (A = 0.8)", "smoothed (A = 0.3)", "pulsed + entry-flow limiter"}, Below], GridLines -> {None, {d["rc"]}}, GridLinesStyle -> Directive[Gray, Dotted], Epilog -> {Text[Style[Subscript["\[Rho]", "c"], 10, Black, Background -> White], {28.7, d["rc"]}]},
+       PlotLegends -> Placed[{"pulsed (A = 0.8)", "smoothed (A = 0.3)", "pulsed + entry\[Hyphen]flow limiter"}, Below], GridLines -> {None, {d["rc"]}}, GridLinesStyle -> Directive[Gray, Dotted], Epilog -> {Text[Style[Subscript["\[Rho]", "c"], 10, Black, Background -> White], {28.7, d["rc"]}]},
        Evaluate[style], ImageSize -> 370, AspectRatio -> 0.45, FrameLabel -> {"time (min)", "busier exit \[Rho]\n(persons m\:207b\.b2)"}]}, Spacings -> 0]];
   fig9a = BarChart[{Lookup[cb, {1, 2, 3}, 0], Lookup[cm, {1, 2, 3}, 0]}, ChartLabels -> {{"pulsed", "smoothed"}, None},
     ChartStyle -> {RGBColor[0.85, 0.85, 0.85], RGBColor[0.99, 0.7, 0.45], RGBColor[0.45, 0.05, 0]},
     ChartLegends -> Placed[{Row[{"never above ", Subscript["\[Rho]", "c"]}], "intermittent crush", "above for the whole 10 min"}, Below], LabelingFunction -> Above, PlotRange -> {Automatic, {0, 175}},
     Evaluate[style], ImageSize -> 270, AspectRatio -> 1.1, FrameLabel -> {None, "number of draws (of 200)"}, PlotLabel -> "(a) k = 0.25, w = 2.5 m"];
-  Export["figures/fig9_smoothing.png", Grid[{{fig9a, fig9b}}, Spacings -> 2, Alignment -> Top], ImageResolution -> 150]];
-Export["int_results.m", <|"delayS" -> delayS, "gateRho" -> gateRho, "res" -> res, "ks" -> ks, "w" -> wI, "names" -> names, "means" -> means, "qmeans" -> qmeans, "diffs" -> diffs, "qdiffs" -> qdiffs, "worst" -> worst, "regret" -> regret, "clSens" -> clSens, "limX" -> limX, "onsetWorst" -> onsetWorst, "capDes" -> capDes,
+  Export["figures/fig09_smoothing.png", Grid[{{fig9a, fig9b}}, Spacings -> 2, Alignment -> Top], ImageResolution -> 150]];
+Export["int_results.m", <|"delayS" -> delayS, "gateRho" -> gateRho, "res" -> res, "ks" -> ks, "w" -> wI, "names" -> names, "means" -> means, "qmeans" -> qmeans, "diffs" -> diffs, "qdiffs" -> qdiffs, "worst" -> worst, "regret" -> regret, "clSens" -> clSens, "limX" -> limX, "rank" -> rankOut, "overN" -> overN, "anyN" -> anyN, "short" -> short, "onsetWorst" -> onsetWorst, "capDes" -> capDes,
    "frac" -> Table[res[[a, j]][[All, Key["frac"]]], {a, Length[ks]}, {j, Length[opts]}], "persistent" -> Table[Count[res[[a, j]][[All, Key["persistent"]]], True], {a, Length[ks]}, {j, Length[opts]}]|>];
 Close[log]; Print["done interventions"];

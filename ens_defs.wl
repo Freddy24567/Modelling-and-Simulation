@@ -1,5 +1,5 @@
 (* ::Package:: *)
-(* Model 4b ensemble definitions (v5). Load after crowd_v5_core.wl.
+(* Ensemble definitions for the design study (Model 4). Load after crowd_core.wl.
    One 30-min station scenario: two exits of width w, mean arrivals 5 persons/s pulsed by trains.
    Metrics per run (last 10 min):
      exposure   = person-minutes spent in an approach zone above the crush density (both exits; zone people only)
@@ -7,6 +7,7 @@
      anyCrush   = some exit exceeds rho_c at some time ("exceeds rho_c")
      persistent = some exit stays above rho_c for at least one full train headway ("persistent crush")
      frac       = largest fraction of the window that one exit spends above rho_c
+     qPeak      = largest number of people in the upstream queue during the window
      overload   = queue Q larger by more than half a zone-load than a whole number of headways earlier
                   (same pulse phase, gap >= 300 s), i.e. demand above what the exits pass *)
 
@@ -37,7 +38,7 @@ runOne[d_, w_, k_, A_, lagS_ : None, Lam0_ : 5, gate_ : None, cap_ : None] := Mo
    q1 = Subscript[x, 1][smax - gap] /. sol; q2 = Subscript[x, 1][smax] /. sol;
    <|"exposure" -> expo, "queueExp" -> Nz Total[qq] dt T/60, "anyCrush" -> (Or @@ over1 || Or @@ over2),
      "persistent" -> (Max[Length /@ Select[Split[over1], First]~Join~{0}] dt >= per || Max[Length /@ Select[Split[over2], First]~Join~{0}] dt >= per),
-     "frac" -> Max[Mean[Boole[over1]], Mean[Boole[over2]]], "overload" -> (q2 > q1 + 0.5), "rhoPeak" -> rm Max[Max[r1], Max[r2]]|>];
+     "frac" -> Max[Mean[Boole[over1]], Mean[Boole[over2]]], "overload" -> (q2 > q1 + 0.5), "rhoPeak" -> rm Max[Max[r1], Max[r2]], "qPeak" -> Nz Max[qq]|>];
 
 wilson[kk_, n_] := Module[{p = kk/n, z = 1.96}, {(p + z^2/(2 n) - z Sqrt[p (1 - p)/n + z^2/(4 n^2)])/(1 + z^2/n), (p + z^2/(2 n) + z Sqrt[p (1 - p)/n + z^2/(4 n^2)])/(1 + z^2/n)}];
 mcnemar[a_, b_] := Module[{n01 = Count[Transpose[{a, b}], {True, False}], n10 = Count[Transpose[{a, b}], {False, True}]},

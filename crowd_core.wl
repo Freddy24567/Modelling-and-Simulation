@@ -1,9 +1,8 @@
 (* ::Package:: *)
-(* Crowd crushes at exits: model v5 core definitions.
-   Changes from v4 (after review, 2026-11-27):
-   - people are conserved: arrivals that cannot enter a full zone wait in an upstream queue Q
-   - exit flow is linear in density, J = v_d rho (the Nicolas 2017 data identify only this slope)
-   - scaling by close-packing density rho_max, so u = rho/rho_max lies in [0, 1]
+(* Crowd crushes at station exits: model definitions (Models 1-4).
+   People are conserved: arrivals that cannot enter a full zone wait in an upstream queue Q.
+   Exit flow is linear in density, J = v_d rho (the Nicolas et al. 2017 data identify only this slope).
+   Densities are scaled by the close-packing density rho_max, so u = rho/rho_max lies in [0, 1].
 
    Dimensional model (two exits i = 1, 2; zone area A_z = L_z w in front of each exit):
      dQ/dt     = Lam(t) - F1 - F2
@@ -30,7 +29,7 @@ Ef[u_] := Max[0, 1 - pos[u]^8];
 Sf[u_, th_, n_ : 6] := pos[u]^n/(pos[u]^n + th^n);
 
 (* nominal parameters (illustrative point inside the assumed ranges) *)
-base5 = <|"mu" -> 0.5, "A" -> 0, "om" -> 1, "c" -> 0.85, "th" -> 6.5/rhoMax, "n" -> 6,
+nominal = <|"mu" -> 0.5, "A" -> 0, "om" -> 1, "c" -> 0.85, "th" -> 6.5/rhoMax, "n" -> 6,
    "eps" -> 10/T0, "sq" -> 5/T0, "kap" -> 0, "b" -> 0, "m" -> 0, "lag" -> 1|>;
 
 (* single exit (Models 1-2): state {q, u, K} *)

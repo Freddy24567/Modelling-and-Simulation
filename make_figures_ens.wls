@@ -1,10 +1,10 @@
 (* ::Package:: *)
-(* Model 4b ensemble risk map (v5, round-3). Independent of the other scripts.
-   Output: figures/fig7_risk_heatmap.png, results_ens.txt, ens_results.m (interventions: ens_interventions.wls) *)
+(* Ensemble risk maps over exit width and herding strength (Model 4). Independent of the other scripts.
+   Output: figures/fig07_risk_maps.png, results_ens.txt, ens_results.m (interventions: ens_interventions.wls) *)
 SetDirectory[DirectoryName[$InputFileName]];
-Get["crowd_v5_core.wl"]; Get["ens_defs.wl"];
+Get["crowd_core.wl"]; Get["ens_defs.wl"];
 LaunchKernels[];
-With[{dir = Directory[]}, ParallelEvaluate[SetDirectory[dir]; Get["crowd_v5_core.wl"]; Get["ens_defs.wl"]]];
+With[{dir = Directory[]}, ParallelEvaluate[SetDirectory[dir]; Get["crowd_core.wl"]; Get["ens_defs.wl"]]];
 log = OpenWrite["results_ens.txt"];
 say[args__] := (WriteString[log, StringJoin[ToString /@ {args}], "\n"]; Print[args]);
 style = {Frame -> True, FrameStyle -> Directive[Black, 12], LabelStyle -> Directive[Black, 12]};
@@ -14,9 +14,15 @@ DistributeDefinitions[Ds];
 say["ENS scenario: two exits, mean arrivals 5 persons/s, train pulses A = 0.8, headway 120-300 s, 30 min run, metrics over last 10 min; ", nD, " draws of 10 parameters plus a small random initial asymmetry; common random numbers across designs"];
 
 (* ===== grid over herding k (evenly spaced) and width w ===== *)
-ks = Range[-1, 1, 0.25]; ws = {1.4, 1.6, 1.8, 2.0, 2.2, 2.5, 2.8, 3.2, 3.6};
+ks = Range[-1, 1, 0.25]; ws = {1.4, 1.6, 1.8, 2.0, 2.2, 2.5, 2.8, 3.0, 3.2, 3.6};
 grid = Table[ParallelTable[runOne[Ds[[i]], w, k, 0.8], {i, nD}], {k, ks}, {w, ws}];
 nFail = Count[Flatten[grid], $Failed]; say["ENS integration failures: ", nFail];
+(* which uncertain parameter drives the outcome? Spearman rank correlation of crush exposure with each sampled parameter, at w = 2.5 m *)
+rankKeys = {"f", "rc", "rmax", "c", "Lz", "tauK", "tauI", "tauq", "b", "per"};
+rankAt[kk_] := Module[{cell = grid[[FirstPosition[ks, _?(# == kk &)][[1]], FirstPosition[ws, 2.5][[1]]]], ok}, ok = Flatten[Position[cell, _Association, {1}]];
+   Table[key -> SpearmanRho[If[key === "b", Abs[#[key]], #[key]] & /@ Ds[[ok]], cell[[ok, Key["exposure"]]]], {key, rankKeys}]];
+rank = Table[kk -> rankAt[kk], {kk, {0, 0.25}}];
+Do[say["RANK k = ", r[[1]], ", w = 2.5 m: Spearman correlation of crush exposure with each sampled parameter (|b| for the bias): ", SortBy[MapAt[Round[#, 0.01] &, r[[2]], {All, 2}], -Abs[#[[2]]] &]], {r, rank}];
 grid = Map[DeleteCases[#, $Failed] &, grid, {2}];
 cnt[key_] := Map[Count[#[[All, Key[key]]], True] &, grid, {2}];
 nn = Map[Length, grid, {2}];
@@ -33,6 +39,8 @@ frontier[key_] := Table[Module[{ok = Table[wilson[cnt[key][[a, b]], nn[[a, b]]][
 fA = frontier["anyCrush"]; fP = frontier["persistent"];
 say["ENS safe frontier (all wider widths have upper 95% bound < 5%), exceeds rho_c: ", fA];
 say["ENS safe frontier, persistent crush: ", fP];
+(* a station sized to Network Rail's normal-operation flows: 50 and 40 persons per metre per minute are 3.0 m and 3.75 m per exit at 5 persons/s *)
+Do[Module[{b = FirstPosition[ws, wB][[1]]}, say["BENCH w = ", wB, " m per exit (mean demand ", Round[150/wB, 0.1], " persons per m per min): draws exceeding rho_c by k ", cnt["anyCrush"][[All, b]], "; persistent crushes by k ", cnt["persistent"][[All, b]], " (of ", nD, ")"]], {wB, {3.0, 3.6}}];
 say["ENS note: with 200 draws the upper bound is below 5% only if at most 3 draws are positive; probabilities are over the assumed parameter ranges, not real-world frequencies"];
 
 (* ===== same grid with an entry-flow limiter (cap per metre of exit); failure = an exit exceeds rho_c OR the queue grows without bound ===== *)
@@ -51,5 +59,5 @@ say["ENS safe frontier with limiter (no exceedance and no overload): ", fL, "; q
 (* ===== Fig 7: risk maps with safe frontier (drawing code shared with replot_fig7.wls) ===== *)
 Get["fig7_plot.wl"];
 
-Export["ens_results.m", <|"ks" -> ks, "ws" -> ws, "pAny" -> pAny, "pPers" -> pPers, "eMean" -> eMean, "qMean" -> qMean, "pOver" -> pOver, "kcw" -> kcw, "fA" -> fA, "fP" -> fP, "cntAny" -> cnt["anyCrush"], "cntPers" -> cnt["persistent"], "n" -> nn, "pFailL" -> pFailL, "fL" -> fL, "capDes" -> capDes|>];
+Export["ens_results.m", <|"ks" -> ks, "ws" -> ws, "pAny" -> pAny, "pPers" -> pPers, "eMean" -> eMean, "qMean" -> qMean, "pOver" -> pOver, "kcw" -> kcw, "fA" -> fA, "fP" -> fP, "cntAny" -> cnt["anyCrush"], "cntPers" -> cnt["persistent"], "n" -> nn, "pFailL" -> pFailL, "fL" -> fL, "capDes" -> capDes, "rank" -> rank|>];
 Close[log]; Print["done ens grid"];

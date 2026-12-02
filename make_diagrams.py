@@ -1,5 +1,6 @@
-"""Stock-and-flow systems diagrams for Models 1-4 (crowd crushes at exits).
-New elements in each model are drawn in the accent colour."""
+"""Stock-and-flow systems diagram for Models 1-4 (crowd crushes at exits), report Figure 1.
+Usage: python3 make_diagrams.py figures
+Elements added by each model are drawn in that model's colour (the same colours tag the terms in the report's equations)."""
 import sys
 import matplotlib
 matplotlib.use("Agg")
@@ -34,9 +35,12 @@ def stock(ax, x, y, w, h, text, new=False):
     ax.text(x, y, text, ha="center", va="center", color=INK, fontsize=10 * FS[0])
 
 
+CLOUD = [0.4, 7.6]            # radius (data units) and font size of the source/sink circles
+
+
 def cloud(ax, x, y, text):
-    ax.add_patch(Circle((x, y), 0.4, ec=OLD, fc="white", lw=1.2, ls=(0, (2, 2))))
-    ax.text(x, y, text, ha="center", va="center", color=OLD, fontsize=7.6 * FS[0])
+    ax.add_patch(Circle((x, y), CLOUD[0], ec=OLD, fc="white", lw=1.2, ls=(0, (2, 2))))
+    ax.text(x, y, text, ha="center", va="center", color=OLD, fontsize=CLOUD[1] * FS[0])
 
 
 def flow(ax, x0, y0, x1, y1, label=None, new=False, lab_dy=0.22):
@@ -76,9 +80,9 @@ def frame(ax, title, sub):
 
 
 def model1(ax, new_ok=True):
-    cloud(ax, 0.38, 3.0, "arrivals")
+    cloud(ax, 0.2, 3.0, "arrivals")
     stock(ax, 2.0, 3.0, 1.35, 0.85, "queue Q\n(waits)")
-    flow(ax, 0.75, 3.0, 1.32, 3.0, None)
+    flow(ax, 0.2 + CLOUD[0], 3.0, 1.32, 3.0, None)
     stock(ax, 4.65, 3.0, 2.3, 1.05, "approach zone\ndensity ρ")
     cloud(ax, 9.3, 3.0, "exited")
     flow(ax, 2.68, 3.0, 3.5, 3.0, "entry $(\\Lambda+Q/\\tau_q)\\,E(\\rho)$", lab_dy=0.66)
@@ -94,7 +98,7 @@ def model1(ax, new_ok=True):
 
 def model2(ax):
     model1(ax)
-    ax.add_patch(plt.Rectangle((7.4, 2.2), 1.5, 0.65, fc="white", ec="none", zorder=4))
+    ax.add_patch(plt.Rectangle((7.4, 2.2), 1.3, 0.62, fc="white", ec="none", zorder=4))
     ax.text(7.45, 2.82, "exit flow\n$w\\,v_d\\,\\rho\\,(1-cK)$", ha="left", va="top", fontsize=8.8 * FS[0], color=INK, zorder=5)
     stock(ax, 7.3, 4.55, 1.7, 0.8, "blockage K\n(falls)", new=True)
     info(ax, 5.2, 3.5, 6.5, 4.4, "+", new=True, rad=-0.25, sx=-0.25, sy=0.1)
@@ -141,7 +145,7 @@ def model4_extras(ax, levers=True):
     note(ax, 1.3, 5.25, "trains: $\\Lambda = \\Lambda_0[1 + A\\sin(2\\pi t/T_h)]$", new=True, fs=8, ha="left")
     info(ax, 1.3, 4.75, 1.2, 4.75, "", new=True, rad=0.0)
     if levers:
-        note(ax, 0.1, 0.12, "design levers: $w$ (width), $A$ (smoothing), $k$ (signage), $\\tau$ (displays)", new=True, fs=8, ha="left")
+        note(ax, 0.1, 0.12, "design levers: $w$ (width), $A$ (smoothing), $k$ (signage), $\\tau$ (displays)", new=False, fs=8, ha="left")
 
 
 def model4(ax):
@@ -151,46 +155,39 @@ def model4(ax):
     model4_extras(ax)
 
 
-def save(fn, title, sub, draw):
-    fig, ax = plt.subplots(figsize=(7.2, 4.3))
-    frame(ax, title, sub)
-    draw(ax)
-    fig.savefig(f"{OUT}/{fn}.png", dpi=220, bbox_inches="tight")
-    fig.savefig(f"{OUT}/{fn}.pdf", bbox_inches="tight")
-    plt.close(fig)
-
-
-save("sys1_model1", "Model 1 — one exit", "stock = approach-zone density; flows in persons per second", model1)
-save("sys2_model2", "Model 2 — + falls and blockage", "new: blockage stock K and a reinforcing crush loop (orange)", model2)
-save("sys3_model3", "Model 3 — + two exits, choice and lag", "new: choice p driven by a lagged density difference (orange)", model3)
-save("sys4_model4", "Model 4 — + pulsed arrivals", "new: train pulses (orange); everything else inherited (grey)", model4)
-
-# combined figure for the report: Models 1 and 2 on top, Models 3 and 4 in one wide panel below.
-# Accent colours match the colours that tag each model's terms in the report's equations.
-W, H = 12.0, 8.5
+# Report Figure 1: Models 1 and 2 in one panel on top (grey: Model 1; orange: what Model 2 adds),
+# Models 3 and 4 in one panel below (blue: Model 3; green: Model 4).
+W = 10.0
+top_units = (-1.5, 11.5, 1.15, 5.75)     # x0, x1, y0, y1 of the top panel in drawing units
+bot_units = (-0.6, 10.6, -0.1, 5.9)
+top_h = W * (top_units[3] - top_units[2]) / (top_units[1] - top_units[0])
+bot_h = W * (bot_units[3] - bot_units[2]) / (bot_units[1] - bot_units[0])
+H = top_h + bot_h + 0.15
 fig = plt.figure(figsize=(W, H))
-top_h = 2.95
-for j, (t, sub, d, acc) in enumerate([("Model 1: one exit", "stock-and-flow core", model1, C2),
-                                       ("Model 2: + falls and blockage", "orange: reinforcing crush loop", model2, C2)]):
-    ax = fig.add_axes([j * 0.5, 1 - top_h / H, 0.5, top_h / H])
-    ACC[0] = acc
-    FS[0] = 1.1
-    frame(ax, t, sub)
-    ax.set_ylim(1.0, 5.92)
-    d(ax)
-ax = fig.add_axes([0, 0, 1, 1 - top_h / H - 0.02])
-FS[0] = 1.3
-ACC[0] = C3
-ax.set_xlim(-1.75, 11.75)
-ax.set_ylim(-0.1, 5.9)
+
+ax = fig.add_axes([0, 1 - top_h / H, 1, top_h / H])
+ACC[0] = C2
+FS[0] = 1.25
+CLOUD[:] = [0.5, 6.6]
+ax.set_xlim(top_units[0], top_units[1])
+ax.set_ylim(top_units[2], top_units[3])
 ax.set_aspect("equal")
 ax.axis("off")
-ax.text(0.1, 5.75, "Models 3 and 4: + two exits, choice and lag (blue); + pulsed arrivals (green)", fontsize=12.5 * 1.1, fontweight="bold", color=INK, va="top")
+ax.text(-1.4, 5.6, "Models 1 and 2: one exit (grey); + falls and blockage (orange)", fontsize=12.5 * 1.1, fontweight="bold", color=INK, va="top")
+model2(ax)
+
+ax = fig.add_axes([0, 0, 1, bot_h / H])
+FS[0] = 1.3
+CLOUD[:] = [0.4, 7.6]
+ACC[0] = C3
+ax.set_xlim(bot_units[0], bot_units[1])
+ax.set_ylim(bot_units[2], bot_units[3])
+ax.set_aspect("equal")
+ax.axis("off")
+ax.text(-0.5, 5.8, "Models 3 and 4: + two exits, choice and lag (blue); + pulsed arrivals (green)", fontsize=12.5 * 1.1, fontweight="bold", color=INK, va="top")
 model3(ax)
 ACC[0] = C4
 model4_extras(ax)
-ACC[0] = C2
-FS[0] = 1.0
-fig.savefig(f"{OUT}/fig_sys_all.png", dpi=200, bbox_inches="tight")
-fig.savefig(f"{OUT}/fig_sys_all.pdf", bbox_inches="tight")
+fig.savefig(f"{OUT}/fig01_systems_diagram.png", dpi=200, bbox_inches="tight")
+fig.savefig(f"{OUT}/fig01_systems_diagram.pdf", bbox_inches="tight")
 print("ok")

@@ -1,10 +1,10 @@
 (* ::Package:: *)
-(* Animations for the report/repo (model v5):
+(* Animations for the report/repo :
    figures/anim_cascade.gif  - Model 3 with blockage (c = 0.85, k = 0.5): exit 1 crushes, the backed-up queue then crushes exit 2
-   figures/anim_cycle.gif    - Model 3b lagged avoidance (c = 0, k = -2, 10 s lag): the crowd sloshes between the exits
+   figures/anim_cycle.gif    - Model 3, lagged avoidance (c = 0, k = -2, 10 s lag): the crowd sloshes between the exits
    Run:  wolframscript -file make_animation.wls *)
 SetDirectory[DirectoryName[$InputFileName]];
-Get["crowd_v5_core.wl"];
+Get["crowd_core.wl"];
 scale = vd rhoMax;
 densCol[r_] := Blend[{RGBColor[0.97, 0.97, 0.95], RGBColor[0.99, 0.8, 0.6], RGBColor[0.76, 0.25, 0.05], RGBColor[0.35, 0.03, 0]}, Clip[r/rhoMax, {0, 1}]];
 (* one frame: plan view of the two approach zones + queue, and the time series with a cursor *)
@@ -25,14 +25,14 @@ frame[sol_, tSec_, tMax_, rc_, title_] := Module[{s = tSec/T0, r1, r2, qN, ts1, 
      GridLines -> {{tSec}, {rc}}, GridLinesStyle -> Directive[Gray, Dashed]];
    Labeled[Grid[{{plan, ser}}], Style[title <> "   t = " <> ToString[Round[tSec]] <> " s", 13, FontFamily -> "Helvetica"], Top]];
 (* cascade *)
-Pc = Join[base5, <|"mu" -> 2.4/scale, "c" -> 0.85, "kap" -> 0.5 rhoMax|>];
+Pc = Join[nominal, <|"mu" -> 2.4/scale, "c" -> 0.85, "kap" -> 0.5 rhoMax|>];
 solC = sim2[Pc, {0, 0.32, 0.30, 0, 0}, 360/T0];
 framesC = Table[Rasterize[frame[solC, t, 360, 6.5, "Herding (k = 0.5) with falls (c = 0.85): cascade"], ImageResolution -> 90], {t, 0, 360, 6}];
 Export["figures/anim_cascade.gif", framesC, "DisplayDurations" -> 0.12, AnimationRepetitions -> Infinity];
 (* cycle *)
-Pl = Join[base5, <|"mu" -> 2.4/scale, "c" -> 0, "m" -> 4, "kap" -> -2 rhoMax, "lag" -> 10/T0|>];
+Pl = Join[nominal, <|"mu" -> 2.4/scale, "c" -> 0, "m" -> 4, "kap" -> -2 rhoMax, "lag" -> 10/T0|>];
 solL = sim2[Pl, {0.001, 0.3, 0.25, 0, 0, 0, 0, 0, 0}, 160/T0];
 framesL = Table[Rasterize[frame[solL, t, 160, 6.5, "Avoidance (k = \[Minus]2) with a 10 s lag: anti-phase cycle"], ImageResolution -> 90], {t, 0, 160, 2}];
 Export["figures/anim_cycle.gif", framesL, "DisplayDurations" -> 0.1, AnimationRepetitions -> Infinity];
-Export["figures/anim_cascade_still.png", frame[solC, 150, 360, 6.5, "Herding (k = 0.5) with falls (c = 0.85): cascade"], ImageResolution -> 150];
+Export["figures/figA3_animation_frame.png", frame[solC, 150, 360, 6.5, "Herding (k = 0.5) with falls (c = 0.85): cascade"], ImageResolution -> 150];
 Print["done anim"];

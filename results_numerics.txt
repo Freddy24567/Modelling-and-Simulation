@@ -7,9 +7,12 @@ STEP dt = 0.1 T (0.5 s): RK4 {period s, amplitude} = {24.98, 4.254}; Euler = {26
 STEP dt = 0.05 T (0.25 s): RK4 {period s, amplitude} = {24.98, 4.254}; Euler = {25.53, 4.49}
 STEP dt = 0.02 T (0.1 s): RK4 {period s, amplitude} = {24.98, 4.254}; Euler = {25.21, 4.354}
 STEP dt = 0.01 T (0.05 s): RK4 {period s, amplitude} = {24.98, 4.254}; Euler = {25.1, 4.305}
-TOL ensemble k = -0.5, w = 2.2 m (200 draws; default vs PrecisionGoal 10, MaxStepSize 0.05 T): 'exceeds' flags differing 0, 'persistent crush' flags differing 0; mean exposure 123.67 vs 123.67 person-min; largest single-draw difference 0.
-TOL ensemble k = 0.25, w = 2.5 m (200 draws; default vs PrecisionGoal 10, MaxStepSize 0.05 T): 'exceeds' flags differing 0, 'persistent crush' flags differing 0; mean exposure 294.94 vs 294.94 person-min; largest single-draw difference 0.01
-TOL ensemble k = 0, w = 2.8 m (200 draws; default vs PrecisionGoal 10, MaxStepSize 0.05 T): 'exceeds' flags differing 0, 'persistent crush' flags differing 0; mean exposure 26.76 vs 26.76 person-min; largest single-draw difference 0.
+TOL ensemble k = -0.5, w = 2.2 m (200 draws; default vs PrecisionGoal 10, MaxStepSize 0.05 T): 'exceeds' flags differing 0, 'persistent crush' flags differing 0; mean exposure 123.67 vs 123.67 person-min; largest single-draw difference 0.; largest difference in queue person-min 0.02, in peak density 0.
+TOL ensemble k = 0.25, w = 2.5 m (200 draws; default vs PrecisionGoal 10, MaxStepSize 0.05 T): 'exceeds' flags differing 0, 'persistent crush' flags differing 0; mean exposure 294.94 vs 294.94 person-min; largest single-draw difference 0.01; largest difference in queue person-min 0.05, in peak density 0.
+TOL ensemble k = 0, w = 2.8 m (200 draws; default vs PrecisionGoal 10, MaxStepSize 0.05 T): 'exceeds' flags differing 0, 'persistent crush' flags differing 0; mean exposure 26.76 vs 26.76 person-min; largest single-draw difference 0.; largest difference in queue person-min 0., in peak density 0.
+TOL ensemble k = 0.25, w = 2.5 m, with the entry-flow limiter (a Min in the right-hand side) at 1.2 (200 draws; default vs PrecisionGoal 10, MaxStepSize 0.05 T): 'exceeds' flags differing 0, 'persistent crush' flags differing 0; mean exposure 0. vs 0. person-min; largest single-draw difference 0.; largest difference in queue person-min 0., in peak density 0.
 TOL lambda at 30 s, standard (PrecisionGoal 10, max step 0.02 T): 0.077 +- 0.018 per min
 TOL lambda at 30 s, tighter (PrecisionGoal 12, max step 0.01 T): 0.084 +- 0.021 per min
 TOL lambda at 30 s, looser (PrecisionGoal 8, max step 0.05 T): 0.09 +- 0.024 per min
+BALANCE k = 0, w = 2.5 m, 180 s headway, 30 min, default tolerances: arrivals 9000 persons, departures 8998, change in people held 2.5; residual -0.00018 persons (2.e-8 of throughput)
+BALANCE k = 0.5, w = 2.5 m, 180 s headway, 30 min, default tolerances: arrivals 9000 persons, departures 7726, change in people held 1274.; residual -0.0015 persons (1.6e-7 of throughput)

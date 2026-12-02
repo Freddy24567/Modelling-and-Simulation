@@ -1,5 +1,5 @@
 (* ::Package:: *)
-(* Shared numerics for the chaos analysis (load after crowd_v5_core.wl).
+(* Shared numerics for the chaos analysis (load after crowd_core.wl).
    seg  : integrates any system f[v, s] from s0 to s1 with NDSolve, checks that the end time was reached,
           retries once with explicit RK5, and counts retries/failures (nRetry, nFail).
           Tolerances are SIMULATION parameters, kept in $segOpts so that they can be refined in numerics_check.wls.
@@ -26,6 +26,6 @@ lyap[f_, x0_, trans_, dT_, nSeg_, d0_] := Module[{x, y, loc = {}, qs = {}, nb = 
    bm = Mean /@ Partition[loc, Floor[nSeg/nb]];
    <|"lambda" -> Mean[loc], "se" -> StandardDeviation[bm]/Sqrt[Length[bm]], "local" -> loc, "q" -> qs, "xEnd" -> x, "retries" -> nRetry|>];
 (* forced, lagged two-exit case used in Section 5: width w (m), surge period per (s), herding k *)
-Pof[w_, per_, k_ : -2] := Join[base5, <|"mu" -> 5/(w vd rhoMax), "A" -> 0.8, "m" -> 4, "lag" -> 10/T0, "b" -> 0.1, "kap" -> k rhoMax, "om" -> 2 Pi T0/per|>];
+Pof[w_, per_, k_ : -2] := Join[nominal, <|"mu" -> 5/(w vd rhoMax), "A" -> 0.8, "m" -> 4, "lag" -> 10/T0, "b" -> 0.1, "kap" -> k rhoMax, "om" -> 2 Pi T0/per|>];
 fOf[P_] := Function[{v, s}, rhs2[v, s, P]];
 ic0 = {0.001, 0.3, 0.28, 0.001, 0.001, 0, 0, 0, 0};

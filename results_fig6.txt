@@ -1,5 +1,6 @@
-FIG6 Poincare w = 2.2 m, 25 s: 1000 strobe points after a 300-period transient (retries 2, failures 0); distinct (rounded 1e-3): 1
-FIG6 Poincare w = 2.2 m, 60 s: 1000 strobe points after a 300-period transient (retries 1, failures 0); distinct (rounded 1e-3): 1000
+FIG6 orbit diagram: 401 pulse periods from 28 to 33 s, 300 strobe points each after 300 pulses; runs cut short 0, segment retries 46, failures 0; periods where the 300 points span less than 0.01 persons m^-2 (repeats every pulse): {28., 29.8625} (150 periods); periods where the 300 points take at most 12 distinct values (rounded to 0.01; locked to every pulse or every few): {{28., 29.8625}, {30.2, 30.2125}, 30.2375, {30.2875, 30.3}, {30.35, 30.4125}, {30.4875, 30.525}, {30.625, 30.7}, {30.825, 30.925}, {31.1375, 31.2125}, {31.5125, 31.725}, {31.925, 31.9375}, {32.225, 32.325}, {32.6875, 32.7}}; sign of rho1 - rho2 on the branch that repeats every pulse: negative up to 28.825 s, positive from 28.8375 s
+FIG6 Poincare w = 2.2 m, 25 s: 1000 strobe points after a 300-period transient (retries 4, failures 0); distinct (rounded 1e-3): 1
+FIG6 Poincare w = 2.2 m, 60 s: 1000 strobe points after a 300-period transient (retries 3, failures 0); distinct (rounded 1e-3): 1000
 FIG6 Poincare w = 2.2 m, 30 s: 1000 strobe points after a 300-period transient (retries 1, failures 0); distinct (rounded 1e-3): 806
 FIG6 horizon: lambda from horizon slope = 0.088 per min
 FIG6 summary: 30 s surges, pooled lambda = 0.077 +- 0.004 per min; e-folding time 13.1 min; Lorenz check 0.913226

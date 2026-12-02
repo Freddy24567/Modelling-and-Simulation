@@ -19,4 +19,8 @@ cells = Flatten[mkCells /@ nbItems];
 nb = Notebook[cells, StyleDefinitions -> "Default.nb"];
 Export["crowd_crush_exit_design.nb", nb];
 Print["saved ", Length[cells], " cells, ", FileByteCount["crowd_crush_exit_design.nb"], " bytes"];
+(* a PDF copy of the notebook, for reading without Mathematica *)
+pdfOK = TimeConstrained[Quiet@Check[UsingFrontEnd[Module[{n = NotebookOpen[FileNameJoin[{Directory[], "crowd_crush_exit_design.nb"}], Visible -> False]},
+      Export["crowd_crush_exit_design.pdf", n]; NotebookClose[n]; True]], False], 600, False];
+Print["PDF copy: ", If[TrueQ[pdfOK] && FileExistsQ["crowd_crush_exit_design.pdf"], ToString[FileByteCount["crowd_crush_exit_design.pdf"]] <> " bytes", "not written"]];
 Exit[];
